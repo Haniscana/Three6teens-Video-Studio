@@ -1,0 +1,1 @@
+from john_video_package.services.content.smart_metadata_generator import SmartMetadataGenerator

@@ -1,0 +1,64 @@
+{
+  "base_hooks": [
+    "DOCTOR WON’T TELL YOU",
+    "THIS CAN KILL YOU SILENTLY",
+    "YOU’RE DOING THIS WRONG",
+    "THIS MISTAKE IS COSTING YOU",
+    "STOP DOING THIS NOW",
+    "YOU NEED TO KNOW THIS",
+    "THIS IS WHY YOU FAIL",
+    "MOST PEOPLE IGNORE THIS",
+    "THIS CHANGES EVERYTHING",
+    "YOU'VE BEEN LIED TO"
+  ],
+  "templates": [
+    "THIS {topic} CAN KILL YOU",
+    "THE TRUTH ABOUT {topic}",
+    "STOP DOING THIS WITH {topic}",
+    "WHY {topic} IS DANGEROUS",
+    "YOU’RE USING {topic} WRONG",
+    "THIS {topic} MISTAKE CAN HURT YOU",
+    "WHAT THEY DON’T TELL YOU ABOUT {topic}",
+    "WHY {topic} IS DIFFERENT THAN YOU THINK",
+    "WHAT NOBODY TELLS YOU ABOUT {topic}",
+    "THE REAL PROBLEM WITH {topic}",
+    "THIS IS WHY {topic} FAILS"
+  ],
+  "power_words": [
+    "SHOCKING",
+    "DEADLY",
+    "HIDDEN",
+    "SECRET",
+    "WARNING",
+    "URGENT",
+    "CRITICAL"
+  ],
+  "emotion_map": {
+    "fear": [
+      "KILL",
+      "DEADLY",
+      "DANGEROUS",
+      "WARNING",
+      "FATAL"
+    ],
+    "curiosity": [
+      "TRUTH",
+      "SECRET",
+      "HIDDEN",
+      "DON’T TELL YOU",
+      "LIED"
+    ],
+    "urgency": [
+      "NOW",
+      "STOP",
+      "URGENT",
+      "IMMEDIATELY"
+    ],
+    "hope": [
+      "FIX",
+      "IMPROVE",
+      "CHANGE",
+      "BOOST"
+    ]
+  }
+}

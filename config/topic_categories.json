@@ -1,0 +1,41 @@
+{
+  "topic_categories": {
+    "custom_medical": {
+      "keywords": [
+        "preeclampsia", "eclampsia", "gestational hypertension",
+        "antenatal care", "pregnancy complications", "maternal health",
+        "fetal monitoring", "obstetric emergency", "high risk pregnancy"
+      ],
+      "search_modifiers": ["medical", "obstetrics", "maternal", "pregnancy", "clinical"],
+      "visual_style": "medical",
+      "prefer_video": true,
+      "min_relevance_score": 5.0
+    },
+    "custom_tech": {
+      "keywords": [
+        "software development", "coding", "programming", "algorithm",
+        "machine learning", "artificial intelligence", "data science"
+      ],
+      "search_modifiers": ["technology", "computer", "digital", "software"],
+      "visual_style": "tech",
+      "prefer_video": true,
+      "min_relevance_score": 4.0
+    },
+    "custom_business": {
+      "keywords": [
+        "marketing strategy", "sales technique", "leadership skills",
+        "business development", "entrepreneurship", "startup growth"
+      ],
+      "search_modifiers": ["business", "corporate", "professional", "office"],
+      "visual_style": "business",
+      "prefer_video": true,
+      "min_relevance_score": 4.0
+    }
+  },
+  "default_settings": {
+    "prefer_video": true,
+    "max_reuse_per_video": 3,
+    "min_relevance_score": 4.0,
+    "medical_precision_mode": true
+  }
+}

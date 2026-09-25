@@ -1,0 +1,26 @@
+{
+  "jobs": [
+    {
+      "script": "scripts/nurses_role_dual_clinician_cultural.txt",
+      "topic": "Modern Midwifery Care",
+      "voice": "Christopher",
+      "style": "educational",
+      "output": "videos/midwifery_care.mp4",
+      "upload": "youtube",
+      "title": "Modern Midwifery: Clinical Skills & Cultural Care",
+      "description": "Comprehensive guide to modern midwifery practice.",
+      "schedule": "immediate"
+    },
+    {
+      "script": "scripts/labor_emergencies_management.txt",
+      "topic": "Midwifery Emergencies",
+      "voice": "Christopher",
+      "style": "educational",
+      "output": "videos/midwifery_emergencies.mp4",
+      "upload": "youtube",
+      "title": "Midwifery Emergency Protocols",
+      "description": "Managing obstetric emergencies in midwifery practice.",
+      "schedule": "immediate"
+    }
+  ]
+}

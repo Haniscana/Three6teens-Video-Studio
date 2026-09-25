@@ -1,0 +1,142 @@
+Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.log
+
+Virtual environments
+.venv/
+venv/
+env/
+test_env/
+
+IDE settings
+.idea/
+.vscode/
+*.swp
+*.swo
+
+OS files
+.DS_Store
+Thumbs.db
+
+Output directories
+output/
+outputs/
+generated_videos/
+app/generated_videos/
+projects/
+workspace/
+test_output/
+hotfix_test/
+detailed_test/
+test_diagnostic/
+test_projects/
+
+Temporary files
+temp/
+temp_*/
+temp_images/
+app/temp_images/
+temp_audio/
+temp_uploads/
+temp_ai_thumbnails/
+temp_thumbnail_assets/
+*.deb
+used_assets.json
+
+output/
+projects/
+generated_videos/
+app/generated_videos/
+temp_thumbnail_assets/
+app/temp_images/
+uploads/
+
+Backups and copies
+*.bak
+.bak_
+*.bak_*
+*.bak
+
+* - Copy.py
+
+youtube_token*.pickle
+
+chrome_gemini_profile/
+
+
+Environment and secrets
+.env
+.env.*
+*.key
+*.pem
+client_secrets.json
+youtube_token.pickle
+token.pickle
+tokens/
+youtube_credentials/
+
+Database files
+*.db
+*.sqlite
+*.sqlite3
+
+Build artifacts
+build/
+dist/
+*.egg-info/
+
+Test coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+
+AI models
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.gguf
+# Local ML model files
+john_video_package/services/thumbnail/models/*.onnx
+john_video_package/services/thumbnail/models/*.task
+
+Jupyter notebooks
+.ipynb_checkpoints/
+
+Chrome driver
+chromedriver.exe
+# Local/package installers
+*.deb
+# Runtime application state
+app/progress_updates/
+app/project_updates/
+app/projects.json
+
+# Local caches and runtime logs
+assets/downloaded/
+john_video_package/services/thumbnail/.thumbnail_reuse_cache.json
+john_video_package/services/pipeline/logs*.txt
+
+# Generated/test media
+audio_test/
+organic_scenes/
+pro_scenes/
+enhanced_thumbnails/
+
+# Personal/content library
+scripts/
+
+# Local ML model files
+john_video_package/services/thumbnail/models/*.onnx
+john_video_package/services/thumbnail/models/*.task
+# Local runtime asset state
+assets/asset_usage.json
+
+# Local/content media — not part of the source repository
+assets/background_music/
+assets/intro_videos/

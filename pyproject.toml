@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "john-video"
+version = "1.0.0"
+dependencies = [
+    "python-dotenv>=1.0.0",
+    "pydub>=0.25.0",
+    "openai>=1.0.0",
+    "edge-tts>=6.0.0",
+    "gtts>=2.3.0",
+    "Pillow>=10.0.0",
+    "opencv-python>=4.8.0",
+    "numpy>=1.24.0",
+    "aiohttp>=3.8.0",
+    "rich>=13.0.0"
+]
+
+[project.scripts]
+john-video = "john_video_package.cli.main:main"
+
+
+entry_points={
+    'console_scripts': [
+    ],
+},

@@ -1,0 +1,10 @@
+models:
+  primary: grok
+  fallback: openrouter
+
+rules:
+  max_latency_seconds: 8
+  min_output_length: 200
+
+output:
+  format: plain_text
