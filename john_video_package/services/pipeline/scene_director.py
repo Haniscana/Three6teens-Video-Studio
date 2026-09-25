@@ -50,7 +50,7 @@ try:
         first_match_position,
     )
 except ImportError:
-    from medical_ontology import (
+    from .medical_ontology import (
         MEDICAL_ONTOLOGY,
         get_system_for_organ,
         get_system_for_condition,

@@ -43,7 +43,7 @@ try:
 except ImportError:
     from scene_director import VisualDirection
     from query_synthesizer import SearchPlan, SearchStrategy
-    from medical_ontology import all_known_organs, all_known_conditions, MEDICAL_ONTOLOGY
+    from .medical_ontology import all_known_organs, all_known_conditions, MEDICAL_ONTOLOGY
 
 import aiohttp
 __all__ = ["SceneVisualPlan", "VisualPlanner"]

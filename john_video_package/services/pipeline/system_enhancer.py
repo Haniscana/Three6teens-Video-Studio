@@ -13,13 +13,13 @@ It corrects and stabilizes system classification.
 from typing import Dict, List, Tuple
 import logging
 
-from medical_ontology import (
+from .medical_ontology import (
     MEDICAL_ONTOLOGY,
     get_system_for_organ,
     get_system_for_condition,
 )
 
-from ontology_attention import OntologyAttention
+from .ontology_attention import OntologyAttention
 
 logger = logging.getLogger(__name__)
 

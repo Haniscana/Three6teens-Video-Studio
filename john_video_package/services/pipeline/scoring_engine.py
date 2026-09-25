@@ -24,7 +24,7 @@ import re
 import math
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from medical_ontology import (
+from .medical_ontology import (
     MEDICAL_ONTOLOGY,
     are_systems_compatible,
     is_system_forbidden,

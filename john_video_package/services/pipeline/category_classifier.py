@@ -11,7 +11,7 @@ import re
 from typing import Dict, Set, List
 
 try:
-    from medical_ontology import all_known_organs, all_known_conditions
+    from .medical_ontology import all_known_organs, all_known_conditions
 except ImportError:  # pragma: no cover - fallback if package-relative
     from .medical_ontology import all_known_organs, all_known_conditions
 

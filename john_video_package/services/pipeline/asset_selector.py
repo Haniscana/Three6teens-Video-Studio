@@ -720,7 +720,7 @@ try:
     from .medical_ontology import matches_ontology_term, all_known_organs, all_known_conditions
 except ImportError:
     try:
-        from medical_ontology import matches_ontology_term, all_known_organs, all_known_conditions
+        from .medical_ontology import matches_ontology_term, all_known_organs, all_known_conditions
     except ImportError:
         matches_ontology_term = None
         all_known_organs = lambda: set()

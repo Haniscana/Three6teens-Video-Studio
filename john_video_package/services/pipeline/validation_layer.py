@@ -23,7 +23,7 @@ import logging
 import re
 from typing import Dict, List, Optional, Tuple
 
-from medical_ontology import (
+from .medical_ontology import (
     MEDICAL_ONTOLOGY,
     get_system_for_organ,
     are_systems_compatible,

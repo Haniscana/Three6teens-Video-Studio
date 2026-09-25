@@ -11,10 +11,7 @@ import logging
 import re
 from typing import Any, Callable, Dict, List, Tuple
 
-try:
-    from .medical_ontology import MEDICAL_ONTOLOGY
-except ImportError:
-    from medical_ontology import MEDICAL_ONTOLOGY
+from .medical_ontology import MEDICAL_ONTOLOGY
 
 logger = logging.getLogger(__name__)
 

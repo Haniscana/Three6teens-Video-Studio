@@ -1,6 +1,6 @@
 from typing import Dict
-from ontology_attention import OntologyAttention
-from medical_ontology import get_system_for_organ
+from .ontology_attention import OntologyAttention
+from .medical_ontology import get_system_for_organ
 
 class SystemResolver:
     """
