@@ -18,11 +18,9 @@ dependencies = [
     "rich>=13.0.0"
 ]
 
+[tool.setuptools.packages.find]
+include = ["john_video_package*"]
+
 [project.scripts]
-john-video = "john_video_package.cli.main:main"
+john-video = "john_video_package.cli.entry:main"
 
-
-entry_points={
-    'console_scripts': [
-    ],
-},

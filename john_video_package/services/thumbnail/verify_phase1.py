@@ -1,6 +1,6 @@
 """
 verify_phase1.py — run this ONCE on your own machine (i5-11th gen, and an older
-box) after installing requirements-phase1.txt.
+box) after installing requirements.txt.
 
 It (1) downloads/locates the four models, (2) checks each one really loads and
 has the input/output layout the code expects, (3) times every stage per image,

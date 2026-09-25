@@ -68,3 +68,8 @@ scikit-image
 scikit-learn
 scipy
 matplotlib
+
+# Thumbnail / Visual Intelligence
+onnxruntime>=1.0.0
+mediapipe>=1.0.0
+tokenizers>=0.0.0
