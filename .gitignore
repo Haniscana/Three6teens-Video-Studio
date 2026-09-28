@@ -140,3 +140,10 @@ assets/asset_usage.json
 # Local/content media — not part of the source repository
 assets/background_music/
 assets/intro_videos/
+
+app/
+tests/
+test_*.py
+*_test.py
+john_video_package/services/thumbnail/test_phase1.py
+john_video_package/services/thumbnail/thumbnail_pipeline_tester.py
