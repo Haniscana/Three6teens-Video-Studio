@@ -9,8 +9,25 @@ default_config = {
 
     # LLM settings
     "models": {
-        "primary": "grok",
-        "fallback": "openrouter"
+        "primary": "groq",
+        "providers": {
+            "groq": {"enabled": True},
+            "cerebras": {"enabled": True},
+            "sambanova": {"enabled": True},
+            "gemini": {"enabled": True},
+            "cloudflare": {"enabled": True},
+            "openrouter": {"enabled": True},
+            "ollama": {"enabled": True},
+        },
+        "fallback_order": [
+            "groq",
+            "cerebras",
+            "sambanova",
+            "gemini",
+            "cloudflare",
+            "openrouter",
+            "ollama",
+        ],
     },
 
     # Pipeline rules

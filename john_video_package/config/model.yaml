@@ -1,6 +1,30 @@
 models:
-  primary: grok
-  fallback: openrouter
+  primary: groq
+
+  providers:
+    groq:
+      enabled: true
+    cerebras:
+      enabled: true
+    sambanova:
+      enabled: true
+    gemini:
+      enabled: true
+    cloudflare:
+      enabled: true
+    openrouter:
+      enabled: true
+    ollama:
+      enabled: true
+
+  fallback_order:
+    - groq
+    - cerebras
+    - sambanova
+    - gemini
+    - cloudflare
+    - openrouter
+    - ollama
 
 rules:
   max_latency_seconds: 8
