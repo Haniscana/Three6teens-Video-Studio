@@ -1,4 +1,3 @@
-# expression_analyzer.py
 """
 Facial-expression analysis for thumbnail face scoring.
 

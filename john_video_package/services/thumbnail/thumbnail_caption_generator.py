@@ -17,9 +17,7 @@ headline/badge *strategy* — it does not produce any text itself.
 from typing import Dict, List, Optional, Union
 import re
 
-# ---------------------------------------------------------------------------
 # Signal extraction (unchanged — live dependency of TypographyIntelligenceEngine)
-# ---------------------------------------------------------------------------
 
 _NEGATION_PATTERNS = [
     r"\bnot\b", r"\bnever\b", r"\bwrong\b", r"\bmyth\b", r"\blie\b",
@@ -63,9 +61,7 @@ def _extract_signals(topic: str, script: str, corpus: str) -> Dict[str, bool]:
     }
 
 
-# ---------------------------------------------------------------------------
 # Specific-caption selection - single authority for "is this text generic?"
-# ---------------------------------------------------------------------------
 import importlib
 from collections import Counter
 

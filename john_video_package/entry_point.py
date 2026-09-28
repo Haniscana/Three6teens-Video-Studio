@@ -8,10 +8,10 @@ def cli_main():
     try:
         asyncio.run(async_main())
     except KeyboardInterrupt:
-        print("\n⏹️ Operation cancelled by user")
+        print("\n⏹ Operation cancelled by user")
         sys.exit(1)
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f" Error: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)

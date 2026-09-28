@@ -10,9 +10,7 @@ Used by: IntentRefiner, ValidationLayer, FailureSimulator, FallbackController
 import re
 from typing import Dict, List, Optional, Set
 
-# ---------------------------------------------------------------------------
 # MEDICAL ONTOLOGY GRAPH
-# ---------------------------------------------------------------------------
 MEDICAL_ONTOLOGY: Dict[str, Dict] = {
     "reproductive": {
         "organs": [
@@ -279,11 +277,9 @@ DISEASE_SYSTEM_OVERRIDES: Dict[str, str] = {
     "cataract":              "ophthalmic",
 }
 
-# ---------------------------------------------------------------------------
 # DISEASE COMPLICATION MAP
 # Maps disease/condition keywords → multi-system weighted boosts.
 # Used by OntologyAttention._apply_disease_complication_map()
-# ---------------------------------------------------------------------------
 DISEASE_COMPLICATION_MAP: Dict[str, Dict[str, float]] = {
     "diabetes": {
         "endocrine": 1.0, "blood": 0.9, "cardiovascular": 0.7,
@@ -396,11 +392,9 @@ DISEASE_COMPLICATION_MAP: Dict[str, Dict[str, float]] = {
 }
 
 
-# ---------------------------------------------------------------------------
 # SEMANTIC SIGNAL MAP
 # Maps symptom / biomarker / procedure keywords → system boosts.
 # OntologyAttention scans the raw topic string against these keys.
-# ---------------------------------------------------------------------------
 SEMANTIC_SIGNAL_MAP: Dict[str, Dict[str, float]] = {
     # --- Metabolic / Endocrine ---
     "insulin":        {"endocrine": 0.9, "blood": 0.6, "metabolic": 0.8},
@@ -475,9 +469,7 @@ SEMANTIC_SIGNAL_MAP: Dict[str, Dict[str, float]] = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Utility helpers
-# ---------------------------------------------------------------------------
 
 def get_system_for_organ(organ: str) -> Optional[str]:
     """Return the system name that owns this organ term (case-insensitive partial match)."""
@@ -539,9 +531,7 @@ def all_known_conditions() -> Set[str]:
     return result
 
 
-# ---------------------------------------------------------------------------
 # SHARED MORPHOLOGY-AWARE MATCHING PRIMITIVE (P0)
-# ---------------------------------------------------------------------------
 # Single source of truth for recognizing regular inflectional forms (plural/
 # singular) of a KNOWN ontology term. This intentionally does NOT perform
 # general fuzzy or derivational matching (e.g. it will not turn "glomerulus"

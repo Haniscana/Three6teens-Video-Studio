@@ -36,9 +36,7 @@ class OntologyAttention:
         self.decay_1 = decay_1
         self.decay_2 = decay_2
 
-    # ------------------------------------------------------------
     # PUBLIC API
-    # ------------------------------------------------------------
 
     def compute_attention(
         self,
@@ -101,9 +99,7 @@ class OntologyAttention:
         logger.info("Ontology attention computed: %s", normalized)
         return normalized
 
-    # ------------------------------------------------------------
     # STEP 1: DIRECT SIGNALS
-    # ------------------------------------------------------------
 
     def _compute_direct_scores(self, intent: Dict) -> Dict[str, float]:
         """
@@ -181,9 +177,7 @@ class OntologyAttention:
 
         return scores
 
-    # ------------------------------------------------------------
     # STEP 2: GRAPH PROPAGATION
-    # ------------------------------------------------------------
 
     def _propagate_graph(self, scores: Dict[str, float]) -> Dict[str, float]:
         propagated = dict(scores)
@@ -201,9 +195,7 @@ class OntologyAttention:
 
         return propagated
 
-    # ------------------------------------------------------------
     # PATCH 4: DISEASE COMPLICATION PROPAGATION
-    # ------------------------------------------------------------
 
     def _apply_disease_complication_map(
             self,
@@ -227,9 +219,7 @@ class OntologyAttention:
 
         return result
 
-    # ------------------------------------------------------------
     # PATCH 4: SEMANTIC SIGNAL BOOST
-    # ------------------------------------------------------------
 
     def _apply_semantic_signal_boost(
             self,
@@ -255,9 +245,7 @@ class OntologyAttention:
 
         return result
 
-    # ------------------------------------------------------------
     # STEP 3: NORMALIZATION
-    # ------------------------------------------------------------
 
     def _normalize(self, scores: Dict[str, float]) -> Dict[str, float]:
         if not scores:

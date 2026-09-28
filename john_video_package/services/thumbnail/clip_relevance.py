@@ -1,4 +1,3 @@
-# clip_relevance.py
 """
 Pixel-level relevance scoring with a small CLIP model on ONNX Runtime (CPU).
 

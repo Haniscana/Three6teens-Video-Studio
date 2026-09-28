@@ -91,7 +91,7 @@ class SceneMatcher:
         scene_text = scene_data.get('text', '').lower()
         scene_type = scene_data.get('scene_type', '')
 
-        # ========== VIDEO INDICATORS (works for ANY topic) ==========
+        # VIDEO INDICATORS (works for ANY topic)
         # These indicate action/demonstration → use video
         video_indicators = [
             # Process/action words
@@ -114,7 +114,7 @@ class SceneMatcher:
         if any(ind in scene_text for ind in video_indicators):
             return 'video'
 
-        # ========== IMAGE INDICATORS (works for ANY topic) ==========
+        # IMAGE INDICATORS (works for ANY topic)
         # These indicate static information → use image
         image_indicators = [
             # Visual aids
@@ -131,14 +131,14 @@ class SceneMatcher:
         if any(ind in scene_text for ind in image_indicators):
             return 'image'
 
-        # ========== ROLE-BASED RULES ==========
+        # ROLE-BASED RULES
         role = scene_data.get('role', '')
         if role == 'hook':
             return 'video'  # Hooks engage better with video
         if role == 'explanation':
             return 'image'  # Explanations work well with static images
 
-        # ========== SCENE TYPE RULES ==========
+        # SCENE TYPE RULES
         # These work for ANY topic, not just medical
         if scene_type == 'treatment':
             # Check if it's describing a process vs static info
@@ -160,7 +160,7 @@ class SceneMatcher:
             # Educational content - images are often better
             return 'image'
 
-        # ========== DEFAULT ==========
+        # DEFAULT
         # Default to video for engagement, but image is safer for older systems
         return 'video'
 
@@ -194,7 +194,6 @@ class SceneMatcher:
         elif scene_type == 'diagnosis' and media_type == 'image':
             base_duration = min(base_duration * 1.1, 12)  # Diagnosis images need reading time
 
-        # Ensure reasonable bounds
         return max(3.0, min(base_duration, 15.0))
 
     def build_search_query(self, scene_data: Dict, topic: str, topic_analysis: Dict = None) -> str:
@@ -259,7 +258,6 @@ class SceneMatcher:
             topic_words = topic.split()[:3]
             query_parts.extend(topic_words)
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_parts = []
         for part in query_parts:
@@ -268,7 +266,7 @@ class SceneMatcher:
                 unique_parts.append(part)
 
         query = ' '.join(unique_parts[:4])
-        logger.info(f"🔍 Built search query: '{query}'")
+        logger.info(f" Built search query: '{query}'")
         return query
 
     def get_search_priority(self, scene_data: Dict) -> str:

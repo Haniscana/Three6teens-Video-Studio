@@ -28,11 +28,9 @@ __all__ = ["ProviderConfig", "ReasoningResponse", "ReasoningEngine"]
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Provider configuration — the ONLY place provider wiring lives. All of these
 # expose (or closely emulate) an OpenAI-style /chat/completions endpoint, so
 # one call path serves all of them.
-# ---------------------------------------------------------------------------
 
 @dataclass
 class ProviderConfig:

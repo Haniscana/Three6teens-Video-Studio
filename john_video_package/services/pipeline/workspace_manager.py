@@ -44,11 +44,9 @@ class RenderWorkspace:
             "logs":       self.root / "logs",
         }
         self._create_dirs()
-        logger.info("🗂️  RenderWorkspace created: %s", self.root)
+        logger.info("  RenderWorkspace created: %s", self.root)
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
 
     def get_temp_dir(self) -> Path:
         return self._subdirs["temp"]
@@ -73,13 +71,11 @@ class RenderWorkspace:
         try:
             if self.root.exists():
                 shutil.rmtree(self.root, ignore_errors=True)
-                logger.info("🗑️  RenderWorkspace cleaned up: %s", self.root)
+                logger.info("  RenderWorkspace cleaned up: %s", self.root)
         except Exception as e:
             logger.warning("RenderWorkspace cleanup failed: %s", e)
 
-    # ------------------------------------------------------------------
     # Internal helpers
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _make_render_id() -> str:

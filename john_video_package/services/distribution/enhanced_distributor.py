@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 class EnhancedMultiPlatformDistributor:
     """
-    🚀 BATTLE -READY Multi-Platform Distributor
+     BATTLE -READY Multi-Platform Distributor
     Production-ready with robust error handling and accurate status reporting
     """
 
@@ -19,7 +19,7 @@ class EnhancedMultiPlatformDistributor:
         self.config = config
         self.account = account
         logger.info(
-            f"📦 Distributor initialized with account={self.account}"
+            f" Distributor initialized with account={self.account}"
         )
         self.youtube_uploader = None
         self.rumble_api_key = os.getenv('RUMBLE_API_KEY')
@@ -29,35 +29,34 @@ class EnhancedMultiPlatformDistributor:
         try:
             from john_video_package.services.content.smart_metadata_generator import SmartMetadataGenerator
             self.metadata_generator = SmartMetadataGenerator()
-            logger.info("✅ SmartMetadataGenerator initialized")
+            logger.info(" SmartMetadataGenerator initialized")
         except ImportError as e:
-            logger.warning("❌ SmartMetadataGenerator not available, using fallback")
+            logger.warning(" SmartMetadataGenerator not available, using fallback")
             self.metadata_generator = None
 
     async def distribute_video(self, video_path: str, metadata: dict, thumbnail_path: str = None) -> Dict[str, Any]:
         """
-        🎯 MAIN DISTRIBUTION ENTRY POINT - Battle Ready
+         MAIN DISTRIBUTION ENTRY POINT - Battle Ready
         """
-        logger.info("🚀 Starting multi-platform distribution...")
+        logger.info(" Starting multi-platform distribution...")
 
         try:
             # Validate inputs
             if not await self._validate_inputs(video_path, metadata):
                 return self._create_error_response("Input validation failed")
 
-            # Get video duration
             duration = await self._get_video_duration(video_path)
             if duration <= 0:
                 return self._create_error_response("Invalid video duration")
 
-            logger.info(f"⏱️ Video duration: {duration:.1f}s")
+            logger.info(f"⏱ Video duration: {duration:.1f}s")
 
             # Create perfect metadata
             perfect_metadata = await self._create_perfect_metadata(metadata, duration, thumbnail_path)
             if not perfect_metadata:
                 return self._create_error_response("Metadata creation failed")
 
-            logger.info(f"✅ Thumbnail verified: {perfect_metadata['thumbnail_uploaded']}")
+            logger.info(f" Thumbnail verified: {perfect_metadata['thumbnail_uploaded']}")
 
             # Distribute to platforms with retry logic
             distribution_results = await self._distribute_with_retry_logic(
@@ -73,42 +72,42 @@ class EnhancedMultiPlatformDistributor:
             successful = final_results['summary']['successful_platforms']
             failed = final_results['summary']['failed_platforms']
 
-            logger.info(f"🎉 DISTRIBUTION COMPLETE! Successful: {len(successful)}, Failed: {len(failed)}")
+            logger.info(f" DISTRIBUTION COMPLETE! Successful: {len(successful)}, Failed: {len(failed)}")
             if successful:
-                logger.info(f"✅ Uploaded to: {successful}")
+                logger.info(f" Uploaded to: {successful}")
             if failed:
-                logger.info(f"❌ Failed: {failed}")
+                logger.info(f" Failed: {failed}")
 
             return final_results
 
         except Exception as e:
-            logger.error(f"💥 Distribution pipeline failed: {e}")
+            logger.error(f" Distribution pipeline failed: {e}")
             return self._create_error_response(f"Distribution pipeline failed: {str(e)}")
 
     async def _validate_inputs(self, video_path: str, metadata: dict) -> bool:
         """Validate all input parameters"""
         if not video_path or not os.path.exists(video_path):
-            logger.error("❌ Video file does not exist")
+            logger.error(" Video file does not exist")
             return False
 
         if not metadata or not metadata.get('topic'):
-            logger.error("❌ Invalid metadata provided")
+            logger.error(" Invalid metadata provided")
             return False
 
         # Check file size
         file_size = os.path.getsize(video_path)
         if file_size < 1000000:  # 1MB minimum
-            logger.error(f"❌ Video file too small: {file_size} bytes")
+            logger.error(f" Video file too small: {file_size} bytes")
             return False
 
-        logger.info(f"✅ Input validation passed - File size: {file_size} bytes")
+        logger.info(f" Input validation passed - File size: {file_size} bytes")
         return True
 
     async def _distribute_with_retry_logic(self, video_path: str, metadata: dict,
                                            thumbnail_path: str = None, duration: float = None,
                                            max_retries: int = 3) -> Dict[str, Any]:
         """
-        🛡️ BATTLE-READY distribution with robust retry logic
+         BATTLE-READY distribution with robust retry logic
         """
         results = {}
         duration = duration or await self._get_video_duration(video_path)
@@ -145,12 +144,12 @@ class EnhancedMultiPlatformDistributor:
                 account=self.account
             )
             logger.info(
-                f"✅ YouTube uploader initialized successfully "
+                f" YouTube uploader initialized successfully "
                 f"(account={self.account})"
             )
             return True
         except Exception as e:
-            logger.error(f"❌ YouTube uploader initialization failed: {e}")
+            logger.error(f" YouTube uploader initialization failed: {e}")
             return False
 
     async def _youtube_upload_with_retries(self, video_path: str, metadata: dict,
@@ -160,7 +159,7 @@ class EnhancedMultiPlatformDistributor:
 
         for attempt in range(max_retries):
             try:
-                logger.info(f"📤 YouTube upload attempt {attempt + 1}/{max_retries}")
+                logger.info(f" YouTube upload attempt {attempt + 1}/{max_retries}")
 
                 # FIXED: Use only parameters that YouTubeUploader actually accepts
                 video_id = await self.youtube_uploader.upload_video(
@@ -184,14 +183,14 @@ class EnhancedMultiPlatformDistributor:
                             "path": thumbnail_path
                         }
                         if thumbnail_success:
-                            logger.info("✅ YouTube thumbnail uploaded successfully!")
+                            logger.info(" YouTube thumbnail uploaded successfully!")
                         else:
-                            logger.warning("⚠️ YouTube thumbnail upload returned False")
+                            logger.warning(" YouTube thumbnail upload returned False")
                     except Exception as e:
-                        logger.warning(f"⚠️ YouTube thumbnail upload failed: {e}")
+                        logger.warning(f" YouTube thumbnail upload failed: {e}")
                         thumbnail_result = {"uploaded": False, "error": str(e)}
 
-                logger.info(f"✅ YouTube upload successful on attempt {attempt + 1}")
+                logger.info(f" YouTube upload successful on attempt {attempt + 1}")
                 return {
                     "success": True,
                     "platform": "youtube",
@@ -203,14 +202,14 @@ class EnhancedMultiPlatformDistributor:
 
             except Exception as e:
                 last_error = e
-                logger.warning(f"⚠️ YouTube attempt {attempt + 1} failed: {e}")
+                logger.warning(f" YouTube attempt {attempt + 1} failed: {e}")
 
                 if attempt < max_retries - 1:
                     wait_time = 30 * (2 ** attempt)  # Exponential backoff: 30, 60, 120 seconds
-                    logger.info(f"🔄 Retrying YouTube in {wait_time} seconds...")
+                    logger.info(f" Retrying YouTube in {wait_time} seconds...")
                     await asyncio.sleep(wait_time)
                 else:
-                    logger.error(f"❌ All {max_retries} YouTube attempts failed")
+                    logger.error(f" All {max_retries} YouTube attempts failed")
                     return {
                         "success": False,
                         "error": str(last_error),
@@ -254,13 +253,13 @@ class EnhancedMultiPlatformDistributor:
             }
 
         except Exception as e:
-            logger.error(f"❌ Metadata creation failed: {e}")
+            logger.error(f" Metadata creation failed: {e}")
             return None
     def _generate_short_title(self, topic: str, duration: float) -> str:
         """Generate title guaranteed <60 characters"""
         short_templates = [
-            "🚨 {topic} - Essential Guide",
-            "⚠️ {topic} - What to Know",
+            " {topic} - Essential Guide",
+            " {topic} - What to Know",
             "Doctor Explains: {topic}",
             "{topic} - Must Watch Info",
             "{topic} - Key Facts",
@@ -288,7 +287,7 @@ class EnhancedMultiPlatformDistributor:
 
     def _generate_fallback_description(self, script_content: str, topic: str, duration: float) -> str:
         """Generate fallback description"""
-        description = f"📚 Comprehensive Guide: {topic}\n\n"
+        description = f" Comprehensive Guide: {topic}\n\n"
 
         if script_content:
             # Use first 200 chars of script as description
@@ -296,7 +295,7 @@ class EnhancedMultiPlatformDistributor:
             description += f"{short_desc}\n\n"
 
         description += f"Video length: {self._format_duration(duration)}\n\n"
-        description += "⚠️ Medical Disclaimer: This content is for educational purposes only. "
+        description += " Medical Disclaimer: This content is for educational purposes only. "
         description += "Always consult healthcare professionals for medical advice.\n\n"
         description += "#MedicalEducation #HealthTips #DoctorAdvice"
 
@@ -342,15 +341,15 @@ class EnhancedMultiPlatformDistributor:
     async def _verify_thumbnail(self, thumbnail_path: str) -> bool:
         """Verify thumbnail exists and is valid"""
         if not thumbnail_path or not os.path.exists(thumbnail_path):
-            logger.warning("⚠️ Thumbnail file not found")
+            logger.warning(" Thumbnail file not found")
             return False
 
         file_size = os.path.getsize(thumbnail_path)
         if file_size < 1000:
-            logger.warning("⚠️ Thumbnail file too small")
+            logger.warning(" Thumbnail file too small")
             return False
 
-        logger.info(f"✅ Thumbnail verified: {thumbnail_path} ({file_size} bytes)")
+        logger.info(f" Thumbnail verified: {thumbnail_path} ({file_size} bytes)")
         return True
 
     async def _upload_to_rumble_complete(self, video_path: str, metadata: Dict, duration: float) -> Dict:
@@ -358,10 +357,10 @@ class EnhancedMultiPlatformDistributor:
         try:
             # Check if API key is available
             if not self.rumble_api_key:
-                logger.info("🔑 No Rumble API key found, providing manual instructions")
+                logger.info(" No Rumble API key found, providing manual instructions")
                 return self._get_rumble_manual_instructions(video_path, metadata)
 
-            logger.info("💰 Attempting Rumble upload via API...")
+            logger.info(" Attempting Rumble upload via API...")
 
             # Prepare upload data
             upload_data = {
@@ -394,14 +393,14 @@ class EnhancedMultiPlatformDistributor:
                     timeout=300
                 )
 
-            logger.info(f"📡 Rumble upload response status: {response.status_code}")
+            logger.info(f" Rumble upload response status: {response.status_code}")
 
             if response.status_code == 200:
                 try:
                     result = response.json()
                     if result.get('success'):
                         video_id = result.get('video_id')
-                        logger.info(f"✅ Rumble upload successful! Video ID: {video_id}")
+                        logger.info(f" Rumble upload successful! Video ID: {video_id}")
                         return {
                             "success": True,
                             "platform": "rumble",
@@ -416,11 +415,11 @@ class EnhancedMultiPlatformDistributor:
                     pass  # Fall through to manual instructions
 
             # If we get here, API upload failed - use manual instructions
-            logger.info("🔄 Rumble API upload failed, using manual instructions")
+            logger.info(" Rumble API upload failed, using manual instructions")
             return self._get_rumble_manual_instructions(video_path, metadata)
 
         except Exception as e:
-            logger.error(f"❌ Rumble upload failed: {e}")
+            logger.error(f" Rumble upload failed: {e}")
             return self._get_rumble_manual_instructions(video_path, metadata)
 
     def _get_rumble_manual_instructions(self, video_path: str, metadata: Dict) -> Dict:
@@ -520,14 +519,14 @@ class EnhancedMultiPlatformDistributor:
             if result.returncode == 0:
                 return float(result.stdout.strip())
             else:
-                logger.warning(f"⚠️ FFprobe failed: {result.stderr}")
+                logger.warning(f" FFprobe failed: {result.stderr}")
                 return 0
 
         except subprocess.TimeoutExpired:
-            logger.error("❌ FFprobe timeout getting video duration")
+            logger.error(" FFprobe timeout getting video duration")
             return 0
         except Exception as e:
-            logger.warning(f"⚠️ Could not get video duration: {e}")
+            logger.warning(f" Could not get video duration: {e}")
             return 0
 
     def _format_duration(self, seconds: float) -> str:
@@ -560,7 +559,7 @@ class EnhancedMultiPlatformDistributor:
     async def cleanup(self):
         """Cleanup resources"""
         self.youtube_uploader = None
-        logger.info("🧹 Enhanced distributor cleanup complete")
+        logger.info(" Enhanced distributor cleanup complete")
 
 
 # Export for compatibility

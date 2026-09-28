@@ -723,9 +723,25 @@ def gen_semantic_visual_queries(
                "where", "while", "these", "those", "into", "than", "then"}
     topic_tokens = [t.strip("?.,!:;") for t in topic.lower().split() if len(t) > 3]
     topic_tokens = [t for t in topic_tokens if t and t not in _q_stop]
-    for noun in (topic_tokens + nouns)[:3]:
-        # Combine noun with domain's visual style
-        queries.append(f"{noun} dramatic closeup dark background")
+    # A single common word ("cell", "growth") is ambiguous on stock photo sites --
+    # "cell" alone matches storm-cell photography as readily as biology, which is how
+    # a cancer video got a night-sky/storm photo scored 0.77 relevant. Pairing it with
+    # a neighbouring topic word ("normal cell", "cell becomes") disambiguates it while
+    # keeping the query short; single-word queries are now used only when no neighbour
+    # is available (a one-word topic).
+    _bigram_source = topic_tokens or nouns
+    for i, noun in enumerate((topic_tokens + nouns)[:3]):
+        if noun in topic_tokens and len(_bigram_source) > 1:
+            idx = topic_tokens.index(noun) if noun in topic_tokens else -1
+            neighbour = None
+            if 0 <= idx < len(topic_tokens) - 1:
+                neighbour = topic_tokens[idx + 1]
+            elif idx > 0:
+                neighbour = topic_tokens[idx - 1]
+            phrase = f"{neighbour} {noun}" if neighbour else noun
+        else:
+            phrase = noun
+        queries.append(f"{phrase} dramatic closeup dark background")
 
     # 4. Suppress forbidden generic patterns
     forbidden = set(profile.get("forbidden_generic", []))
@@ -1106,18 +1122,7 @@ def get_domain_captions(
     noun: str,
     subdomain: Optional[str] = None,
 ) -> List[str]:
-    """
-    Return domain-specific thumbnail caption candidates.
 
-    INTEGRATION: Call from _generate_candidates() and append to raw list
-    BEFORE generic templates. These domain-specific captions score higher
-    on semantic relevance.
-
-    Args:
-        domain:    Detected domain key.
-        noun:      Core noun extracted from topic (uppercased).
-        subdomain: Optional subdomain for further specificity.
-    """
     alias = _DOMAIN_ALIAS.get(domain, domain)
     templates = _DOMAIN_CAPTION_TEMPLATES.get(alias, _DOMAIN_CAPTION_TEMPLATES.get(domain, []))
 
@@ -1134,10 +1139,9 @@ def get_domain_captions(
     return filled
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 7 — EXTENDED VISUAL METAPHOR ONTOLOGY
-# Merge into _VISUAL_METAPHOR_MAP in thumbnail_query_builder.py
-# ═══════════════════════════════════════════════════════════════════════════════
+
+# — EXTENDED VISUAL METAPHOR ONTOLOGY
+
 
 _EXTENDED_VISUAL_METAPHOR_MAP: Dict[str, List[str]] = {
     # ── Health / Medical ──────────────────────────────────────────────────────
@@ -1231,10 +1235,7 @@ _EXTENDED_VISUAL_METAPHOR_MAP: Dict[str, List[str]] = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 # PATCH 8 — GENERIC VISUAL SUPPRESSION FILTER
-# Add to thumbnail_query_builder.py _filter_anti_patterns()
-# ═══════════════════════════════════════════════════════════════════════════════
 
 _GENERIC_SUPPRESSION_PATTERNS = {
     # Non-specific faces
@@ -1258,14 +1259,6 @@ def suppress_generic_visuals(
     domain: str,
     semantic_score_threshold: float = 2.0,
 ) -> List[str]:
-    """
-    Filter out generic/unrelated visual queries.
-    For non-motivation/relationships domains, suppress face-only queries
-    that lack semantic anchoring.
-
-    INTEGRATION: Call on primary_pool before _boost_face_queries()
-    in build_queries(), EXCEPT for motivation domain.
-    """
     # Motivation and relationships keep all face queries
     if domain in ("motivation", "relationships", "fitness"):
         return queries
@@ -1300,10 +1293,7 @@ def suppress_generic_visuals(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 9 — ORCHESTRATED INTEGRATION WRAPPER
-# Drop into build_queries() in ThumbnailQueryBuilder.
-# Shows exactly WHERE to insert each patch call.
-# ═══════════════════════════════════════════════════════════════════════════════
+# PATCH 9 — ORCHESTRATED INTEGRATION WRAPPER   ════════════════════════════════
 
 def patch_build_queries_additions(
     domain: str,
@@ -1314,25 +1304,7 @@ def patch_build_queries_additions(
     corpus: str,
     known_subdomain: Optional[str] = None,
 ) -> Tuple[List[str], List[str], Dict]:
-    """
-    INTEGRATION POINT for build_queries() in ThumbnailQueryBuilder.
 
-    Call this after step 8 (Merge and clean) and before step 9 (Filter anti-patterns).
-    It returns updated primary_pool, secondary_pool, and semantic_metadata.
-
-    --- INSERTION IN build_queries() ---
-    After line:
-        secondary_pool = (cinematic_scene + symbolic_object + ...)
-
-    Add:
-        primary_pool, secondary_pool, sem_meta = patch_build_queries_additions(
-            domain=domain, topic=topic, nouns=nouns,
-            primary_pool=primary_pool, secondary_pool=secondary_pool,
-            corpus=corpus,
-        )
-        result["subdomain"]       = sem_meta["subdomain"]
-        result["semantic_profile"] = sem_meta["semantic_profile"]
-    """
     # Detect subdomain
     subdomain = detect_subdomain(corpus, domain, known_subdomain=known_subdomain)
 
@@ -1370,8 +1342,8 @@ def patch_build_queries_additions(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 10 — IMAGE PIPELINE INTEGRATION
-# Patch for ImagePipeline.select() and _compute_score()
+# — IMAGE PIPELINE INTEGRATION
+
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def patch_image_pipeline_select(
@@ -1382,25 +1354,7 @@ def patch_image_pipeline_select(
     face_scorer,
     min_acceptable_score: float = 7.5,
 ) -> Optional[Dict]:
-    """
-    Semantically-weighted image selection.
 
-    INTEGRATION: Replace the scoring loop in ImagePipeline.select()
-    Or call this as a pre-pass that re-scores images before sort.
-
-    --- REPLACEMENT in ImagePipeline.select() ---
-    Replace:
-        for img in images:
-            if "score" not in img:
-                img["score"] = self._compute_score(img, topic)
-
-    With:
-        for img in images:
-            img["score"] = compute_score_semantic(
-                img, topic, domain=domain, subdomain=subdomain,
-                face_scorer=self.scorer
-            )
-    """
     if not images:
         return None
 
@@ -1414,7 +1368,7 @@ def patch_image_pipeline_select(
     best = images[0]
 
     print(
-        f"🔍 Best semantic composite: {best['score']:.2f} "
+        f" Best semantic composite: {best['score']:.2f} "
         f"| sem={best.get('semantic_score', 0):.2f} "
         f"| domain={domain} subdomain={subdomain} "
         f"| face={best.get('face_detected', False)} "
@@ -1435,15 +1389,14 @@ def patch_image_pipeline_select(
         if face_candidates:
             best_face = max(face_candidates, key=lambda x: x["score"])
             if best_face["score"] >= min_acceptable_score * 0.80:
-                print("🎯 Selecting face-dominant image (eye-visible override)")
+                print(" Selecting face-dominant image (eye-visible override)")
                 return best_face
 
     return None  # caller falls through to AI fallback
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 11 — CAPTION GENERATOR INTEGRATION
-# Patch _generate_candidates() in thumbnail_caption_generator.py
+# CAPTION GENERATOR INTEGRATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def patch_generate_candidates_domain_captions(
@@ -1567,7 +1520,7 @@ def patch_regenerate_improved_domain(
 # ═══════════════════════════════════════════════════════════════════════════════
 # MODULE-LEVEL: MERGE EXTENDED ONTOLOGY INTO EXISTING MAP
 # Run once at import time. Safe to call multiple times.
-# ═══════════════════════════════════════════════════════════════════════════════
+
 
 def merge_visual_metaphor_map(existing_map: Dict[str, List[str]]) -> Dict[str, List[str]]:
     """
@@ -1591,7 +1544,7 @@ def merge_visual_metaphor_map(existing_map: Dict[str, List[str]]) -> Dict[str, L
     return merged
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH v2: REUSE CONTROL + ARCHETYPE DIVERSITY  (appended — no existing edits)
+# REUSE CONTROL + ARCHETYPE DIVERSITY  (appended — no existing edits)
 # ═══════════════════════════════════════════════════════════════════════════════
 import json as _json
 import hashlib as _hashlib
@@ -1825,66 +1778,3 @@ class ThumbnailReuseCache:
 
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# QUICK INTEGRATION SUMMARY
-# ═══════════════════════════════════════════════════════════════════════════════
-"""
-INTEGRATION CHECKLIST
-─────────────────────
-
-1. thumbnail_query_builder.py
-   ─────────────────────────
-   a. At module level, after _VISUAL_METAPHOR_MAP:
-        from semantic_intelligence_patch import merge_visual_metaphor_map
-        _VISUAL_METAPHOR_MAP = merge_visual_metaphor_map(_VISUAL_METAPHOR_MAP)
-
-   b. In build_queries(), after step 8 (merge pools), before step 9 (filter):
-        from semantic_intelligence_patch import patch_build_queries_additions
-        primary_pool, secondary_pool, sem_meta = patch_build_queries_additions(
-            domain=domain, topic=topic, nouns=nouns,
-            primary_pool=primary_pool, secondary_pool=secondary_pool,
-            corpus=corpus,
-        )
-        # Add to result dict:
-        result["subdomain"]        = sem_meta["subdomain"]
-        result["semantic_profile"] = sem_meta["semantic_profile"]
-
-2. image_pipeline.py
-   ──────────────────
-   a. In __init__, add:
-        from semantic_intelligence_patch import SemanticScorer, compute_score_semantic
-        self.semantic_scorer = SemanticScorer()
-
-   b. In select(), extract domain/subdomain from builder_result:
-        domain    = (builder_result or {}).get("semantic_profile", "general")
-        subdomain = (builder_result or {}).get("subdomain")
-
-   c. Replace _compute_score loop:
-        for img in images:
-            img["score"] = compute_score_semantic(
-                img, topic, domain=domain, subdomain=subdomain,
-                face_scorer=self.scorer
-            )
-
-   d. In face-dominant fallback block, use patch_image_pipeline_select
-      or replicate the face_weight check from get_face_weight().
-
-3. thumbnail_caption_generator.py
-   ────────────────────────────────
-   a. In _generate_candidates(), at the top after noun/contra/threat/risk_anchor:
-        from semantic_intelligence_patch import patch_generate_candidates_domain_captions
-        domain_captions = patch_generate_candidates_domain_captions(domain, noun)
-        raw = domain_captions  # start with domain captions, generic ones append below
-
-   b. In _regenerate_improved(), extend threat/risk_anchor dicts with all domains
-      (copy _THREAT_EXTENDED and _RISK_ANCHOR_EXTENDED from patch_regenerate_improved_domain).
-
-   c. In _detect_domain() (thumbnail_caption_generator), extend _DOMAIN_KEYWORDS
-      to include all domains from _DOMAIN_ALIAS keys.
-
-4. No changes needed to:
-   • face_detector.py       (preserved fully)
-   • thumbnail_scorer.py    (preserved; semantic layer is additive)
-   • ai_thumbnail_generator.py (preserved)
-   • FFmpeg / subtitle / render systems
-"""

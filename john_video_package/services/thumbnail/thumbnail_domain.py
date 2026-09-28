@@ -1,4 +1,3 @@
-# thumbnail_domain.py
 """
 Canonical domain vocabulary + target-expression mapping for Phase-1 scoring.
 
@@ -54,7 +53,7 @@ def canonical_domain(name: Optional[str]) -> str:
     return "general"
 
 
-# ---- Hook intent / emotion -> expressions a matching face should show -------
+# Hook intent / emotion -> expressions a matching face should show
 # Expression labels are the ones expression_analyzer produces:
 #   surprise, fear, concern, joy, serious, intrigue
 _INTENT_TO_EXPR = (

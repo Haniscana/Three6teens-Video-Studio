@@ -93,7 +93,7 @@ class RetentionModeEnforcer:
             return script
 
         mode = self._detect_mode(script)
-        logger.info(f"🎯 RetentionModeEnforcer | mode={mode} | topic='{topic}'")
+        logger.info(f" RetentionModeEnforcer | mode={mode} | topic='{topic}'")
 
         if mode == "educational":
             script = self._convert_educational_to_narrative(script)

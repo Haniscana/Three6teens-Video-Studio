@@ -536,7 +536,7 @@ def _enrich_biblical_query(base_query: str, scene_text: str, topic: str) -> str:
     else:
         enriched = f"biblical {enrichment}"
 
-    logger.info(f"✝️  Biblical enrichment: '{base_query}' → '{enriched}'")
+    logger.info(f"  Biblical enrichment: '{base_query}' → '{enriched}'")
     return enriched
 
 
@@ -899,20 +899,20 @@ class AssetSelector:
             'person', 'people', 'human', 'patient', 'doctor', 'nurse',
             'man', 'woman', 'boy', 'girl', 'child', 'mother', 'father',
 
-            # ===== GENERAL / NEUTRAL TERMS =====
+            # GENERAL / NEUTRAL TERMS
             'human being', 'individual', 'adult', 'minor', 'teen', 'teenager',
             'adolescent', 'youth', 'young person', 'elder', 'senior', 'elderly person',
             'older adult', 'middle-aged person', 'infant', 'toddler', 'preschooler',
             'school-age child', 'preteen', 'tween', 'young adult', 'adult human',
             'mortal', 'earthling', 'homo sapiens', 'humanoid', 'personhood',
 
-            # ===== GENDER & IDENTITY (inclusive) =====
+            # GENDER & IDENTITY (inclusive)
             'male', 'female', 'non-binary', 'genderqueer', 'agender', 'bigender',
             'genderfluid', 'gender nonconforming', 'transgender', 'trans man',
             'trans woman', 'cisgender', 'cis man', 'cis woman', 'intersex person',
             'two-spirit', 'androgyne', 'demiboy', 'demigirl', 'gender diverse person',
 
-            # ===== CLINICAL & MEDICAL ROLES (extended) =====
+            # CLINICAL & MEDICAL ROLES (extended)
             'physician', 'medical doctor', 'surgeon', 'pediatrician', 'geriatrician',
             'obstetrician', 'gynecologist', 'urologist', 'cardiologist', 'neurologist',
             'oncologist', 'radiologist', 'anesthesiologist', 'psychiatrist',
@@ -931,20 +931,20 @@ class AssetSelector:
             'community health worker', 'chaplain', 'hospital chaplain', 'medical interpreter',
             'receptionist (medical)', 'medical secretary', 'healthcare administrator',
 
-            # ===== PATIENT & CAREGIVER ROLES =====
+            # PATIENT & CAREGIVER ROLES
             'caregiver', 'family caregiver', 'primary caregiver', 'home health aide',
             'personal care assistant', 'live-in caregiver', 'family member', 'parent',
             'guardian', 'legal guardian', 'next of kin', 'spouse', 'partner', 'domestic partner',
             'significant other', 'life partner', 'caretaker', 'attendant',
 
-            # ===== LIFE STAGES & DEVELOPMENTAL STATUS =====
+            # LIFE STAGES & DEVELOPMENTAL STATUS
             'newborn', 'neonate', 'infant', 'baby', 'toddler', 'preschooler',
             'kindergartener', 'elementary school child', 'preteen', 'tween',
             'adolescent', 'teen', 'teenager', 'young adult', 'adult', 'middle-aged',
             'older adult', 'senior citizen', 'elder', 'aged person', 'octogenarian',
             'nonagenarian', 'centenarian', 'fetus', 'embryo', 'zygote', 'blastocyst',
 
-            # ===== FAMILIAL & SOCIAL RELATIONSHIPS =====
+            # FAMILIAL & SOCIAL RELATIONSHIPS
             'mother', 'father', 'parent', 'grandmother', 'grandfather', 'grandparent',
             'son', 'daughter', 'child', 'offspring', 'sibling', 'brother', 'sister',
             'twin', 'identical twin', 'fraternal twin', 'triplet', 'cousin', 'uncle',
@@ -955,7 +955,7 @@ class AssetSelector:
             'husband', 'wife', 'partner', 'widow', 'widower', 'orphan', 'surrogate',
             'egg donor', 'sperm donor', 'gestational carrier', 'birth parent', 'biological parent',
 
-            # ===== OCCUPATIONS & SOCIAL ROLES (general) =====
+            # OCCUPATIONS & SOCIAL ROLES (general)
             'teacher', 'student', 'worker', 'employee', 'employer', 'colleague',
             'manager', 'supervisor', 'leader', 'follower', 'citizen', 'resident',
             'immigrant', 'refugee', 'tourist', 'traveler', 'homeless person',
@@ -965,23 +965,23 @@ class AssetSelector:
             'monk', 'nun', 'pastor', 'minister', 'missionary', 'prophet', 'disciple',
             'saint', 'sage', 'guru', 'master', 'apprentice', 'intern', 'trainee',
 
-            # ===== BODY / PHYSICAL REFERENCE (neutral) =====
+            # BODY / PHYSICAL REFERENCE (neutral)
             'body', 'human body', 'corpse', 'deceased person', 'dead body', 'remains',
             'cadaver', 'organ donor', 'living donor', 'blood donor', 'corporeal being',
 
-            # ===== GROUP REFERENCES =====
+            # GROUP REFERENCES
             'crowd', 'population', 'community', 'society', 'public', 'masses',
             'humanity', 'humankind', 'mankind', 'peoplekind', 'folk', 'folks',
             'citizenry', 'populace', 'dwellers', 'inhabitants', 'residents',
             'locals', 'natives', 'tribe', 'clan', 'family unit', 'household',
 
-            # ===== LEGAL / PHILOSOPHICAL =====
+            # LEGAL / PHILOSOPHICAL
             'person (legal)', 'natural person', 'legal person', 'juridical person',
             'entity', 'individual (legal)', 'human rights holder', 'citizen (legal)',
             'national', 'alien (legal)', 'non-citizen', 'stateless person',
             'asylum seeker', 'displaced person', 'internally displaced person', 'idp',
 
-            # ===== VULNERABLE POPULATIONS =====
+            # VULNERABLE POPULATIONS
             'vulnerable person', 'at-risk individual', 'disabled person',
             'person with disability', 'chronically ill patient', 'terminally ill patient',
             'hospice patient', 'palliative care patient', 'mental health patient',
@@ -989,7 +989,7 @@ class AssetSelector:
             'survivor', 'cancer survivor', 'stroke survivor', 'trauma survivor',
             'victim', 'accident victim', 'crime victim', 'abuse survivor',
 
-            # ===== DIVERSITY, CULTURE, BELIEF =====
+            # DIVERSITY, CULTURE, BELIEF
             'indigenous person', 'aboriginal person', 'first nations person',
             'tribal member', 'ethnic minority', 'racial minority', 'person of color',
             'bipoc', 'white person', 'asian person', 'black person', 'latinx person',
@@ -1032,7 +1032,7 @@ class AssetSelector:
             "hospital scene", "treatment process",
             "daily life", "close-up human", "movement",
 
-            # ===== CAMERA MOTION & SHOT TYPES =====
+            # CAMERA MOTION & SHOT TYPES
             "static shot", "fixed camera", "handheld shot", "shaky camera",
             "steady cam", "tripod shot", "drone shot", "aerial motion",
             "panning", "pan left", "pan right", "tilting", "tilt up", "tilt down",
@@ -1046,7 +1046,7 @@ class AssetSelector:
             "vertical pan", "horizontal pan", "diagonal pan", "arc shot",
             "orbital shot", "parallax motion", "hyperlapse", "timelapse motion",
 
-            # ===== HUMAN MOVEMENT & BODY MOTION =====
+            # HUMAN MOVEMENT & BODY MOTION
             "walking", "strolling", "marching", "pacing", "limping", "hobbling",
             "running", "jogging", "sprinting", "racing", "jumping", "leaping",
             "hopping", "skipping", "crawling", "creeping", "sliding", "gliding",
@@ -1065,7 +1065,7 @@ class AssetSelector:
             "kicking object", "stomping foot", "knee bending", "arm swinging",
             "leg lifting", "hip swaying", "shoulder rolling", "neck stretching",
 
-            # ===== FACIAL & EYE MOVEMENT =====
+            # FACIAL & EYE MOVEMENT
             "eye movement", "eye tracking", "looking left", "looking right",
             "looking up", "looking down", "glancing", "staring", "gazing",
             "winking", "blinking", "squinting", "rolling eyes", "eyebrow raise",
@@ -1073,7 +1073,7 @@ class AssetSelector:
             "chewing", "swallowing", "licking lips", "biting lip", "puffing cheeks",
             "flaring nostrils", "wrinkling nose", "head tilt", "head bob",
 
-            # ===== MEDICAL & CLINICAL MOTION =====
+            # MEDICAL & CLINICAL MOTION
             "patient moving", "patient walking", "patient sitting up",
             "patient lying down", "patient turning in bed", "patient shifting weight",
             "patient reaching for bed rail", "patient pressing call button",
@@ -1091,7 +1091,7 @@ class AssetSelector:
             "ultrasound probe movement", "transducer sliding", "stretcher loading",
             "ambulance gurney loading", "patient transfer motion",
 
-            # ===== TREATMENT & PROCEDURE MOTION =====
+            # TREATMENT & PROCEDURE MOTION
             "CPR compression motion", "chest compression rhythm", "rescue breathing",
             "defibrillator pad placement", "shock delivery motion", "intubation motion",
             "ventilator adjustment", "oxygen mask placement", "nasal cannula insertion",
@@ -1103,7 +1103,7 @@ class AssetSelector:
             "gait analysis motion", "balance test movement", "standing from chair",
             "walking down hallway", "climbing stairs (medical test)", "holding rail",
 
-            # ===== DAILY LIFE & ACTIVITIES OF DAILY LIVING =====
+            # DAILY LIFE & ACTIVITIES OF DAILY LIVING
             "eating", "chewing food", "drinking", "sipping", "biting", "swallowing",
             "cooking", "chopping vegetables", "stirring pot", "flipping food",
             "washing dishes", "cleaning table", "sweeping floor", "mopping",
@@ -1123,7 +1123,7 @@ class AssetSelector:
             "turning page", "holding book", "using remote control", "drinking coffee",
             "eating breakfast", "preparing meal", "setting table", "clearing table",
 
-            # ===== SOCIAL & INTERPERSONAL INTERACTION MOTION =====
+            # SOCIAL & INTERPERSONAL INTERACTION MOTION
             "handshake", "hugging", "embracing", "kissing cheek", "holding hands",
             "pat on back", "touching shoulder", "pushing away", "pulling closer",
             "high five", "fist bump", "waving hello", "waving goodbye", "blowing kiss",
@@ -1136,7 +1136,7 @@ class AssetSelector:
             "huddle motion", "group hug", "assisting someone up", "helping to walk",
             "supporting elbow", "guiding by hand", "pointing direction",
 
-            # ===== EMOTIONAL & REFLEX MOVEMENTS =====
+            # EMOTIONAL & REFLEX MOVEMENTS
             "flinching", "recoiling", "jerking back", "freezing in place",
             "tense posture", "relaxed posture", "slumping shoulders", "chest puffing",
             "foot tapping nervously", "finger tapping", "leg bouncing", "hand wringing",
@@ -1146,7 +1146,7 @@ class AssetSelector:
             "hair twirling", "nail biting", "knuckle cracking", "neck rubbing",
             "shoulder shrugging (nervous)", "eye rubbing", "nose touching",
 
-            # ===== EXERCISE & PHYSICAL ACTIVITY MOTION =====
+            # EXERCISE & PHYSICAL ACTIVITY MOTION
             "jumping jacks", "push-up motion", "sit-up motion", "squat motion",
             "lunge motion", "leg raise", "arm raise", "shoulder press", "bicep curl",
             "tricep extension", "chest press", "rowing motion", "running in place",
@@ -1156,7 +1156,7 @@ class AssetSelector:
             "side bend", "forward fold", "backbend", "yoga flow", "sun salutation",
             "downward dog", "upward dog", "cat-cow stretch", "child's pose",
 
-            # ===== OBJECT INTERACTION & MANIPULATION =====
+            # OBJECT INTERACTION & MANIPULATION
             "picking up object", "putting down object", "dropping object",
             "catching object", "throwing object", "kicking object", "rolling object",
             "sliding object", "pushing object", "pulling object", "rotating object",
@@ -1167,7 +1167,7 @@ class AssetSelector:
             "crumpling paper", "tearing paper", "cutting with scissors",
             "gluing motion", "taping motion", "stapling motion", "hole punching",
 
-            # ===== VEHICLE & MOBILITY DEVICE MOTION =====
+            # VEHICLE & MOBILITY DEVICE MOTION
             "driving car", "steering wheel turning", "pedal pressing", "gear shifting",
             "turning signal motion", "braking motion", "accelerating motion",
             "bicycle pedaling", "scooter riding", "skateboard rolling", "wheelchair pushing",
@@ -1175,7 +1175,7 @@ class AssetSelector:
             "gurney rolling", "stretcher carrying (two people)", "ambulance motion (vehicle)",
             "bus riding motion", "train motion", "airplane turbulence motion",
 
-            # ===== SCENE TRANSITIONS & ENVIRONMENT MOTION =====
+            # SCENE TRANSITIONS & ENVIRONMENT MOTION
             "scene change", "cut transition", "dissolve", "fade in", "fade out",
             "wipe transition", "slide transition", "zoom transition", "camera shake transition",
             "flash transition", "slow motion scene", "fast motion scene", "reverse motion",
@@ -1183,7 +1183,7 @@ class AssetSelector:
             "text overlay scroll", "subtitles scrolling", "credits rolling",
             "background moving", "foreground action", "depth motion", "parallax scrolling",
 
-            # ===== MEDICAL MONITOR & DEVICE MOTION =====
+            # MEDICAL MONITOR & DEVICE MOTION
             "heart rate monitor line moving", "ECG tracing scrolling", "respiratory rate wave",
             "blood pressure gauge needle moving", "pulse oximeter reading change",
             "thermometer reading rising", "infusion pump roller moving", "ventilator bellows moving",
@@ -1426,7 +1426,7 @@ class AssetSelector:
         "ultrasound", "scan", "fluoroscopy", "pet scan", "echocardiogram",
         "microscope", "histology",
 
-        # ===== X-RAY & RADIOGRAPHY =====
+        # X-RAY & RADIOGRAPHY
         "radiograph", "plain film", "plain radiograph", "conventional radiography",
         "digital radiography", "dr", "computed radiography", "cr", "portable x-ray",
         "mobile x-ray", "chest x-ray", "cxr", "chest radiograph", "abdominal x-ray",
@@ -1441,7 +1441,7 @@ class AssetSelector:
         "stress x-ray", "dual-energy x-ray", "dex", "dual-energy x-ray absorptiometry",
         "dexa scan", "bone densitometry", "bone density scan",
 
-        # ===== CT (COMPUTED TOMOGRAPHY) =====
+        # CT (COMPUTED TOMOGRAPHY)
         "computed tomography", "computerized tomography", "cat scan", "ct imaging",
         "contrast-enhanced ct", "non-contrast ct", "ct with contrast", "ct angiography",
         "cta", "ct venography", "ct perfusion", "ct urography", "ct colonography",
@@ -1458,7 +1458,7 @@ class AssetSelector:
         "multidetector ct", "mdct", "64-slice ct", "128-slice ct", "256-slice ct",
         "320-slice ct", "pet/ct", "spect/ct", "ct/x-ray hybrid",
 
-        # ===== MRI (MAGNETIC RESONANCE IMAGING) =====
+        # MRI (MAGNETIC RESONANCE IMAGING)
         "magnetic resonance imaging", "mr scan", "mri scan", "functional mri",
         "fmri", "diffusion mri", "diffusion-weighted imaging", "dwi",
         "diffusion tensor imaging", "dti", "perfusion mri", "mr perfusion",
@@ -1480,7 +1480,7 @@ class AssetSelector:
         "high-field mri", "3t mri", "3 tesla mri", "7t mri", "ultra-high-field mri",
         "low-field mri", "pet/mri", "mr/pet hybrid",
 
-        # ===== ULTRASOUND & SONOGRAPHY =====
+        # ULTRASOUND & SONOGRAPHY
         "sonography", "sonogram", "us", "ultrasonography", "diagnostic ultrasound",
         "b-mode ultrasound", "brightness mode ultrasound", "a-mode ultrasound",
         "amplitude mode ultrasound", "m-mode ultrasound", "motion mode ultrasound",
@@ -1509,7 +1509,7 @@ class AssetSelector:
         "e-fast", "extended focused assessment with sonography in trauma",
         "fast scan", "focused assessment with sonography in trauma",
 
-        # ===== NUCLEAR MEDICINE & PET =====
+        # NUCLEAR MEDICINE & PET
         "nuclear medicine scan", "gamma camera", "scintigraphy", "planar scintigraphy",
         "spect", "single photon emission computed tomography", "spect/ct",
         "pet", "positron emission tomography", "pet/ct", "pet/mri",
@@ -1531,7 +1531,7 @@ class AssetSelector:
         "f-18 fluciclovine pet", "axumin pet", "rubidium pet", "ammonia pet",
         "fluorodopa pet", "f-dopa pet", "fluorocholine pet", "c-11 choline pet",
 
-        # ===== FLUOROSCOPY & REAL-TIME X-RAY =====
+        # FLUOROSCOPY & REAL-TIME X-RAY
         "real-time x-ray", "x-ray video", "dynamic x-ray", "continuous x-ray",
         "c-arm fluoroscopy", "mobile c-arm", "fixed fluoroscopy", "digital fluoroscopy",
         "image intensifier", "flat panel detector fluoroscopy", "barium swallow",
@@ -1548,7 +1548,7 @@ class AssetSelector:
         "discogram", "discography", "venogram", "venography", "digital subtraction angiography",
         "dsa", "angiogram", "arteriogram", "intra-arterial dsa",
 
-        # ===== BREAST IMAGING =====
+        # BREAST IMAGING
         "mammogram", "mammography", "screening mammogram", "diagnostic mammogram",
         "digital mammogram", "full-field digital mammography", "ffdm", "3d mammogram",
         "breast tomosynthesis", "digital breast tomosynthesis", "dbt", "contrast-enhanced mammogram",
@@ -1560,7 +1560,7 @@ class AssetSelector:
         "ultrasound-guided breast biopsy", "wire localization mammogram", "seed localization",
         "radioactive seed localization", "rsl", "breast lymphoscintigraphy", "sentinel node breast scan",
 
-        # ===== VASCULAR & CARDIAC IMAGING =====
+        # VASCULAR & CARDIAC IMAGING
         "cardiac cath", "cardiac catheterization", "coronary angiogram", "coronary angiography",
         "invasive coronary angiogram", "left heart cath", "right heart cath", "intravascular ultrasound",
         "ivus", "optical coherence tomography", "oct", "fractional flow reserve", "ffr",
@@ -1573,7 +1573,7 @@ class AssetSelector:
         "venogram lower extremity", "venogram upper extremity", "inferior venacavogram",
         "ivc filter study", "superior venacavogram", "svc study",
 
-        # ===== DENTAL & MAXILLOFACIAL IMAGING =====
+        # DENTAL & MAXILLOFACIAL IMAGING
         "dental radiography", "intraoral x-ray", "periapical x-ray", "bitewing x-ray",
         "occlusal x-ray", "panoramic radiograph", "panorex", "panoramic x-ray",
         "cephalometric radiograph", "ceph x-ray", "lateral cephalogram", "cone beam ct",
@@ -1581,7 +1581,7 @@ class AssetSelector:
         "tmj ct", "temporomandibular joint mri", "tmj mri", "dental mri", "dental panoramic mri",
         "sialography (dental)", "salivary gland x-ray",
 
-        # ===== INTERVENTIONAL RADIOLOGY & GUIDED PROCEDURES =====
+        # INTERVENTIONAL RADIOLOGY & GUIDED PROCEDURES
         "interventional radiology", "ir procedure", "image-guided procedure",
         "fluoroscopic guidance", "ct guidance", "ultrasound guidance", "mri guidance",
         "biopsy needle guidance", "aspiration guidance", "drainage guidance",
@@ -1594,7 +1594,7 @@ class AssetSelector:
         "biopsy (ct guided)", "biopsy (us guided)", "biopsy (fluoro guided)", "fine needle aspiration",
         "fna", "core needle biopsy", "cnb", "vacuum-assisted biopsy", "stereotactic biopsy",
 
-        # ===== ENDOSCOPY & INTERNAL VISUALIZATION (scope-based) =====
+        # ENDOSCOPY & INTERNAL VISUALIZATION (scope-based)
         "endoscopy", "endoscopic imaging", "video endoscopy", "capsule endoscopy",
         "pill cam", "wireless capsule endoscopy", "colonoscopy", "sigmoidoscopy",
         "flexible sigmoidoscopy", "rigid sigmoidoscopy", "proctoscopy", "anoscopy",
@@ -1610,7 +1610,7 @@ class AssetSelector:
         "shoulder arthroscopy", "knee arthroscopy", "hip arthroscopy", "ankle arthroscopy",
         "wrist arthroscopy", "elbow arthroscopy", "ventriculoscopy", "neuroendoscopy",
 
-        # ===== MICROSCOPY & HISTOLOGY (original "microscope", "histology") =====
+        # MICROSCOPY & HISTOLOGY (original "microscope", "histology")
         "light microscopy", "brightfield microscopy", "phase contrast microscopy",
         "differential interference contrast microscopy", "dic", "darkfield microscopy",
         "fluorescence microscopy", "confocal microscopy", "laser scanning confocal microscopy",
@@ -1630,7 +1630,7 @@ class AssetSelector:
         "csf cytology", "cerebrospinal fluid cytology", "histomorphometry",
         "image cytometry", "flow cytometry", "tissue microarray", "tma",
 
-        # ===== GENERAL & OTHER IMAGING MODALITIES =====
+        # GENERAL & OTHER IMAGING MODALITIES
         "diagnostic imaging", "medical imaging", "clinical imaging", "in vivo imaging",
         "molecular imaging", "hybrid imaging", "optical imaging", "near-infrared imaging",
         "diffuse optical tomography", "dot", "photoacoustic imaging", "optoacoustic imaging",
@@ -1675,13 +1675,13 @@ class AssetSelector:
         if modality == "diagram" or any(k in q for k in self._ANATOMY_ROUTE_TERMS):
             if _is_medical_domain:
                 sources = ["wikimedia", "pixabay"]
-                logger.debug("🔬 Source route: anatomy/diagram → %s", sources)
+                logger.debug(" Source route: anatomy/diagram → %s", sources)
                 return sources
             # General/static imagery still uses the complete configured
             # general-provider ecosystem.  Fall through to the registry
             # below so Wikimedia remains eligible without excluding
             # providers such as Unsplash.
-            logger.debug("🔬 Source route: general anatomy/diagram → registry")
+            logger.debug(" Source route: general anatomy/diagram → registry")
 
         # Precision routing: scans / radiology → openi first
         _scan_route_match = any(
@@ -1702,9 +1702,9 @@ class AssetSelector:
             if PROVIDER_REGISTRY.get("openi", {}).get("requires_health_check") and \
                     self._source_success_rate.get("openi", 0.0) < self._SOURCE_SUCCESS_THRESHOLD:
                 sources = [s for s in sources if s != "openi"]
-                logger.debug("🔬 Source route: scan/radiology → %s (openi unhealthy, skipped)", sources)
+                logger.debug(" Source route: scan/radiology → %s (openi unhealthy, skipped)", sources)
             else:
-                logger.debug("🔬 Source route: scan/radiology → %s", sources)
+                logger.debug(" Source route: scan/radiology → %s", sources)
             return sources
 
         # Stage 2A — registry-driven routing.
@@ -1743,7 +1743,7 @@ class AssetSelector:
         # Pexels for medical scenes when the registry loop yields no candidates.
         _default_sources = ["wikimedia", "pixabay"] if domain_key == "medical" else ["pexels", "pixabay"]
         sources = [c[0] for c in candidates] or _default_sources
-        logger.debug("🔀 Source route: domain=%s → %s", domain_key, sources)
+        logger.debug(" Source route: domain=%s → %s", domain_key, sources)
         return sources
 
     def _transform_query_for_provider(self, query: str, provider: str, anchor_term: str = None) -> str:
@@ -1888,7 +1888,7 @@ class AssetSelector:
         if modality not in ("clinical",):
             anatomy_query = _extract_anatomy_query(scene_text, topic)
             if anatomy_query:
-                logger.info(f"🔬 Anatomy override query: '{anatomy_query}'")
+                logger.info(f" Anatomy override query: '{anatomy_query}'")
                 return anatomy_query
 
         # ── 1b. Christian/Biblical enrichment (PATCH) ────────────────────────
@@ -1902,24 +1902,24 @@ class AssetSelector:
 
         # ── 2. Body part ──────────────────────────────────────────────────────
         stopwords = {
-            # ===== ORIGINAL =====
+            # ORIGINAL
             "the", "a", "an", "this", "that", "these", "those", "your", "their",
             "what", "when", "where", "which", "would", "could", "should", "will",
             "can", "may", "might", "how", "why", "who", "also", "very", "just",
             "from", "into", "with", "have", "been", "were", "they", "some", "most",
             "more", "such", "while", "about", "than", "then", "here", "there",
 
-            # ===== ARTICLES & DETERMINERS =====
+            # ARTICLES & DETERMINERS
             "the", "a", "an", "and", "nor", "or", "so", "but", "yet", "for",
             "this", "that", "these", "those", "some", "any", "no", "every", "each",
             "either", "neither", "both", "all", "several", "enough", "much", "many",
             "few", "little", "less", "more", "most", "such", "which", "what", "whose",
             "whom", "whatever", "whichever", "whoever", "whomever",
 
-            # ===== DEMONSTRATIVES =====
+            # DEMONSTRATIVES
             "this", "that", "these", "those", "such", "same", "different",
 
-            # ===== POSSESSIVES & PRONOUNS =====
+            # POSSESSIVES & PRONOUNS
             "my", "your", "his", "her", "its", "our", "their", "one's",
             "mine", "yours", "hers", "ours", "theirs", "one",
             "i", "you", "he", "she", "it", "we", "they",
@@ -1927,18 +1927,18 @@ class AssetSelector:
             "myself", "yourself", "himself", "herself", "itself", "ourselves", "yourselves", "themselves",
             "thee", "thy", "thine", "ye", "thyself",
 
-            # ===== QUESTION WORDS (Interrogatives) =====
+            # QUESTION WORDS (Interrogatives)
             "what", "when", "where", "which", "who", "whom", "whose", "why", "how",
             "whatever", "whenever", "wherever", "whichever", "whoever", "whomever",
             "whereby", "wherein", "whereupon", "wherever", "wheresoever",
 
-            # ===== MODALS & AUXILIARY VERBS =====
+            # MODALS & AUXILIARY VERBS
             "be", "am", "are", "is", "was", "were", "being", "been",
             "have", "has", "had", "having", "do", "does", "did", "doing",
             "can", "could", "will", "would", "shall", "should", "may", "might", "must",
             "ought", "need", "dare", "used to",
 
-            # ===== PREPOSITIONS =====
+            # PREPOSITIONS
             "about", "above", "across", "after", "against", "along", "amid", "among",
             "around", "as", "at", "before", "behind", "below", "beneath", "beside",
             "between", "beyond", "by", "concerning", "considering", "despite",
@@ -1948,12 +1948,12 @@ class AssetSelector:
             "throughout", "to", "toward", "towards", "under", "underneath",
             "until", "unto", "up", "upon", "with", "within", "without",
 
-            # ===== CONJUNCTIONS =====
+            # CONJUNCTIONS
             "and", "or", "nor", "but", "so", "for", "yet", "either", "neither",
             "both", "not only", "as", "because", "since", "thus", "hence",
             "therefore", "whereas", "while", "whilst", "whereupon", "wherewith",
 
-            # ===== COMMON ADVERBS =====
+            # COMMON ADVERBS
             "very", "just", "also", "too", "only", "even", "so", "such", "quite",
             "rather", "somewhat", "somehow", "anyway", "anyways", "anywhere",
             "everywhere", "nowhere", "somewhere", "always", "never", "often",
@@ -1969,7 +1969,7 @@ class AssetSelector:
             "therein", "thereof", "thereon", "thereto", "therewith", "wherein",
             "whereof", "whereon", "whereto", "wherewith",
 
-            # ===== COMMON ADJECTIVES (filler) =====
+            # COMMON ADJECTIVES (filler)
             "different", "same", "other", "another", "such", "certain", "various",
             "several", "numerous", "multiple", "single", "double", "individual",
             "particular", "specific", "general", "common", "typical", "usual",
@@ -1982,7 +1982,7 @@ class AssetSelector:
             "early", "late", "old", "new", "young", "current", "previous",
             "following", "various", "sundry", "diverse",
 
-            # ===== QUANTIFIERS & NUMBERS (general) =====
+            # QUANTIFIERS & NUMBERS (general)
             "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
             "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
             "ninth", "tenth", "last", "next", "previous", "prior", "subsequent",
@@ -1993,7 +1993,7 @@ class AssetSelector:
             "insufficient", "adequate", "inadequate", "numerous", "countless",
             "innumerable", "myriad", "multiple", "single", "alone", "only", "sole",
 
-            # ===== COMPARATIVES & SUPERLATIVES =====
+            # COMPARATIVES & SUPERLATIVES
             "more", "most", "less", "least", "better", "best", "worse", "worst",
             "greater", "greatest", "lesser", "least", "further", "farther",
             "closer", "closest", "higher", "highest", "lower", "lowest",
@@ -2004,7 +2004,7 @@ class AssetSelector:
             "deeper", "deepest", "shallower", "shallowest", "heavier", "heaviest",
             "lighter", "lightest", "faster", "fastest", "slower", "slowest",
 
-            # ===== COMMON VERBS (non-content) =====
+            # COMMON VERBS (non-content)
             "be", "am", "are", "is", "was", "were", "being", "been",
             "have", "has", "had", "having", "do", "does", "did", "doing",
             "get", "gets", "got", "getting", "become", "becomes", "became", "becoming",
@@ -2015,7 +2015,7 @@ class AssetSelector:
             "look", "looks", "looked", "looking", "find", "finds", "found", "finding",
             "give", "gives", "gave", "giving", "use", "uses", "used", "using",
 
-            # ===== MISCELLANEOUS FILLER WORDS =====
+            # MISCELLANEOUS FILLER WORDS
             "etc", "etc.", "namely", "including", "included", "includes", "including",
             "excluding", "excluded", "excludes", "particularly", "especially", "specifically",
             "generally", "usually", "typically", "commonly", "often", "sometimes",
@@ -2041,12 +2041,12 @@ class AssetSelector:
             "thereupon", "therewith", "whereafter", "whereby", "wherefrom",
             "wherein", "whereof", "whereon", "whereto", "whereunder", "wherewith",
 
-            # ===== LATIN & COMMON ABBREVIATIONS (filler) =====
+            # LATIN & COMMON ABBREVIATIONS (filler)
             "e.g.", "e.g", "eg", "i.e.", "ie", "etc.", "etc", "et al.", "et al",
             "viz.", "viz", "vs.", "vs", "versus", "ca.", "ca", "circa",
             "ibid.", "ibid", "op. cit.", "loc. cit.", "passim", "infra", "supra",
 
-            # ===== CONTRACTIONS =====
+            # CONTRACTIONS
             "i'm", "you're", "he's", "she's", "it's", "we're", "they're",
             "i've", "you've", "we've", "they've", "i'll", "you'll", "he'll",
             "she'll", "it'll", "we'll", "they'll", "i'd", "you'd", "he'd",
@@ -2057,7 +2057,7 @@ class AssetSelector:
             "oughtn't", "let's", "that's", "what's", "who's", "where's",
             "when's", "why's", "how's", "there's", "here's",
 
-            # ===== MISCELLANEOUS SYMBOLS (if cleaning text) =====
+            # MISCELLANEOUS SYMBOLS (if cleaning text)
             "'s", "'re", "'ve", "'ll", "'d", "'t", "n't", "...", "…", "etc",
             "et cetera", "so-called", "so called",
         }
@@ -2113,7 +2113,7 @@ class AssetSelector:
                 _specific = [w for w in clean_topic.split() if w not in _GENERIC_FILLER]
             result = " ".join(_specific[:4]) if _specific else clean_topic
             logger.info(
-                "⚠️ QUERY SPECIFICITY: generic=%d/%d (%.2f) — rebuilt: '%s'",
+                " QUERY SPECIFICITY: generic=%d/%d (%.2f) — rebuilt: '%s'",
                 _generic_count, len(_words), _specificity, result
             )
 
@@ -2149,7 +2149,7 @@ class AssetSelector:
             logger.info(f" Added negative prompts for domain={_domain_hint}")
 
 
-        logger.info(f"🔍 Search query: '{result}'")
+        logger.info(f" Search query: '{result}'")
         return result
 
     async def _download_with_retry(
@@ -2174,7 +2174,7 @@ class AssetSelector:
         """
         if not url or not url.strip():
             self.asset_rejections["invalid_url"] = self.asset_rejections.get("invalid_url", 0) + 1
-            logger.warning("⚠️ Skipping download — empty URL (source=%s)", source)
+            logger.warning(" Skipping download — empty URL (source=%s)", source)
             return None
 
         try:
@@ -2199,7 +2199,7 @@ class AssetSelector:
             )
             return result or None
         except asyncio.TimeoutError:
-            logger.warning("⚡ Download timeout (fail-fast) source=%s url=%s", source, url[:80])
+            logger.warning(" Download timeout (fail-fast) source=%s url=%s", source, url[:80])
         except Exception as e:
             logger.warning("Download error (fail-fast): %s", e)
 
@@ -2229,7 +2229,7 @@ class AssetSelector:
             tiers.setdefault(p, []).append(s)
 
         assets: List[Dict] = []
-        logger.info("🔀 PROVIDER_ORDER domain=%s sources=%s", provider_domain_key, sources)
+        logger.info(" PROVIDER_ORDER domain=%s sources=%s", provider_domain_key, sources)
         for tier in sorted(tiers.keys()):
             tasks, tier_sources = [], []
             for source in tiers[tier]:
@@ -2282,9 +2282,9 @@ class AssetSelector:
                 _src_tally[_a.get("source", "?")] = _src_tally.get(_a.get("source", "?"), 0) + 1
             if assets:
                 _winner = max(_src_tally, key=_src_tally.get)
-                logger.info("🖼️ IMAGE_PROVIDER winner=%s | counts=%s", _winner, _src_tally)
+                logger.info(" IMAGE_PROVIDER winner=%s | counts=%s", _winner, _src_tally)
             logger.info(
-                "🖼️ [IMAGE_FETCH] domain=%s query=%r total=%d counts=%s",
+                " [IMAGE_FETCH] domain=%s query=%r total=%d counts=%s",
                 domain_key, query[:60], len(assets), _src_tally,
             )
 
@@ -2732,7 +2732,7 @@ class AssetSelector:
                     # Arm the cooldown and skip this call; do NOT probe yet.
                     self._pixabay_video_cooldown_until = _now + self._PIXABAY_VIDEO_COOLDOWN_SECS
                     logger.info(
-                        "⚠️ Pixabay video below gate (rate=%.2f) — cooldown armed for %.0fs",
+                        " Pixabay video below gate (rate=%.2f) — cooldown armed for %.0fs",
                         _rate, self._PIXABAY_VIDEO_COOLDOWN_SECS,
                     )
                 elif self._pixabay_video_probe_pending:
@@ -2742,18 +2742,18 @@ class AssetSelector:
                     # runs several of these concurrently under
                     # asyncio.Semaphore(4)).
                     logger.info(
-                        "⚠️ Pixabay video skipped (probe already in flight, rate=%.2f)",
+                        " Pixabay video skipped (probe already in flight, rate=%.2f)",
                         _rate,
                     )
                 elif _now >= self._pixabay_video_cooldown_until:
                     # Cooldown expired — exactly ONE probe call is eligible.
                     _pixabay_probe_this_call = True
                     self._pixabay_video_probe_pending = True
-                    logger.info("🔎 Pixabay video PROBE firing (rate=%.2f, cooldown expired)", _rate)
+                    logger.info(" Pixabay video PROBE firing (rate=%.2f, cooldown expired)", _rate)
                     tasks_meta.append((source, self._fetch_pixabay_videos(query)))
                 else:
                     logger.info(
-                        "⚠️ Pixabay video skipped (rate=%.2f, cooldown %.0fs remaining)",
+                        " Pixabay video skipped (rate=%.2f, cooldown %.0fs remaining)",
                         _rate, self._pixabay_video_cooldown_until - _now,
                     )
             elif source == "wikimedia" and medical:
@@ -2779,7 +2779,7 @@ class AssetSelector:
                 self._pixabay_video_probe_pending = False
                 self._pixabay_video_cooldown_until = time.time() + self._PIXABAY_VIDEO_COOLDOWN_SECS
                 logger.info(
-                    "⚠️ Pixabay video PROBE cancelled — cooldown re-armed for %.0fs",
+                    " Pixabay video PROBE cancelled — cooldown re-armed for %.0fs",
                     self._PIXABAY_VIDEO_COOLDOWN_SECS,
                 )
             raise
@@ -2807,7 +2807,7 @@ class AssetSelector:
                         # Probe failed — re-arm the cooldown so we don't
                         # hammer Pixabay; do not fire again until it expires.
                         self._pixabay_video_cooldown_until = time.time() + self._PIXABAY_VIDEO_COOLDOWN_SECS
-                        logger.info("⚠️ Pixabay video PROBE failed — cooldown re-armed for %.0fs",
+                        logger.info(" Pixabay video PROBE failed — cooldown re-armed for %.0fs",
                                     self._PIXABAY_VIDEO_COOLDOWN_SECS)
             else:
                 if isinstance(result, list) and result:
@@ -2820,7 +2820,7 @@ class AssetSelector:
                         logger.debug("Fetch video error [%s]: %s", source, result)
 
         logger.info(
-            "🎥 [VIDEO_FETCH] query=%r domain=%s total=%d counts=%s",
+            " [VIDEO_FETCH] query=%r domain=%s total=%d counts=%s",
             query, domain, len(assets), _video_src_tally,
         )
 
@@ -3391,46 +3391,46 @@ class AssetSelector:
         if asset_type == "video":
             if modality == "clinical":
                 raw += 3.0
-                logger.debug("🎬 Clinical video boost (+3.0)")
+                logger.debug(" Clinical video boost (+3.0)")
             elif _plan_preferred_media == "image":
                 raw -= 1.5  # plan says image — suppress video
-                logger.debug("🎬 Plan prefers image — video suppressed (-1.5)")
+                logger.debug(" Plan prefers image — video suppressed (-1.5)")
             elif _plan_preferred_media == "video":
                 raw += 2.5  # plan confirmed video
-                logger.debug("🎬 Plan prefers video (+2.5)")
+                logger.debug(" Plan prefers video (+2.5)")
             elif _domain_hint in ("historical", "biblical", "ancient"):
                 raw += 0.5
-                logger.debug("🎬 Historical domain video boost (+0.5)")
+                logger.debug(" Historical domain video boost (+0.5)")
             elif _domain_hint == "sports":
                 raw += 2.0
-                logger.debug("🎬 Sports video boost (+2.0)")
+                logger.debug(" Sports video boost (+2.0)")
             else:
                 _EDU_DOMAINS_VID = {"medical", "anatomy", "educational", "documentary", "science", "historical",
                                     "biblical", "ancient"}
                 if _domain_hint in _EDU_DOMAINS_VID:
                     raw += 0.4  # educational: reduced video advantage
-                    logger.debug("🎬 Video base boost (+0.4) educational domain | modality=%s domain=%s",
+                    logger.debug(" Video base boost (+0.4) educational domain | modality=%s domain=%s",
                                  modality, _domain_hint)
                 else:
                     raw += 1.2  # neutral (was +3.0)
-                    logger.debug("🎬 Video base boost (+1.2) | modality=%s", modality)
+                    logger.debug(" Video base boost (+1.2) | modality=%s", modality)
 
         elif asset_type == "image":
             if modality == "diagram":
                 raw += 1.5
-                logger.debug("🖼️ Diagram image boost (+1.5)")
+                logger.debug(" Diagram image boost (+1.5)")
             elif _plan_preferred_media == "image":
                 raw += 1.5  # plan explicitly chose image
-                logger.debug("🖼️ Plan prefers image (+1.5)")
+                logger.debug(" Plan prefers image (+1.5)")
             elif _plan_preferred_media == "video":
                 raw -= 1.0  # plan chose video — demote image
-                logger.debug("🖼️ Plan prefers video — image demoted (-1.0)")
+                logger.debug(" Plan prefers video — image demoted (-1.0)")
             elif _domain_hint in ("historical", "biblical", "ancient", "educational"):
                 raw += 1.5
-                logger.debug("🖼️ Historical/educational image boost (+1.5)")
+                logger.debug(" Historical/educational image boost (+1.5)")
             elif _domain_hint in ("medical", "anatomy", "science", "documentary"):
                 raw += 1.2
-                logger.debug("🖼️ Medical/science image boost (+1.2) | domain=%s", _domain_hint)
+                logger.debug(" Medical/science image boost (+1.2) | domain=%s", _domain_hint)
             else:
                 # PATCH 6: exempt educational diagram images from base demotion.
                 # Diagrams have white backgrounds and labels by design — that is
@@ -3439,10 +3439,10 @@ class AssetSelector:
                 _asset_str = f"{asset.get('title', '')} {asset.get('tags', '')} {asset.get('description', '')}".lower()
                 _edu_domains = {"medical", "anatomy", "educational", "documentary", "science"}
                 if any(t in _asset_str for t in _ANTI_CINEMATIC_OK_TERMS) and _domain_hint in _edu_domains:
-                    logger.debug("🖼️ Edu-diagram: base demotion skipped | domain=%s", _domain_hint)
+                    logger.debug(" Edu-diagram: base demotion skipped | domain=%s", _domain_hint)
                 else:
                     raw -= 0.5
-                    logger.debug("🖼️ Image mild demotion (-0.5) | modality=%s", modality)
+                    logger.debug(" Image mild demotion (-0.5) | modality=%s", modality)
 
         # ── 2. Medical precision rebalance (runs for ALL modalities) ────────
         # Precision images from wikimedia/openi, or with scan/anatomy signals,
@@ -3452,13 +3452,13 @@ class AssetSelector:
         _scene_is_medical = any(
             kw in _topic_text
             for kw in (
-                # ===== ORIGINAL =====
+                # ORIGINAL
                 "hiv", "cancer", "diabetes", "anatomy", "organ", "virus",
                 "disease", "symptom", "treatment", "diagnosis", "surgery",
                 "pregnancy", "infection", "cardiac", "neuro", "immune",
                 "clinical", "pathology", "medical", "patient",
 
-                # ===== INFECTIOUS DISEASES =====
+                # INFECTIOUS DISEASES
                 "aids", "hiv/aids", "tuberculosis", "tb", "malaria", "covid", "covid-19",
                 "sars-cov-2", "influenza", "flu", "h1n1", "ebola", "zika", "dengue",
                 "chikungunya", "west nile", "lyme disease", "borreliosis", "leprosy",
@@ -3481,7 +3481,7 @@ class AssetSelector:
                 "leishmaniasis", "trypanosomiasis", "schistosomiasis", "roundworm",
                 "tapeworm", "pinworm", "hookworm", "scabies", "lice", "pediculosis",
 
-                # ===== CANCERS & ONCOLOGY =====
+                # CANCERS & ONCOLOGY
                 "carcinoma", "sarcoma", "leukemia", "lymphoma", "myeloma", "melanoma",
                 "glioma", "mesothelioma", "breast cancer", "lung cancer", "prostate cancer",
                 "colon cancer", "colorectal cancer", "rectal cancer", "pancreatic cancer",
@@ -3500,7 +3500,7 @@ class AssetSelector:
                 "germ cell tumor", "neuroblastoma", "retinoblastoma", "wilms tumor",
                 "astrocytoma", "glioblastoma", "gbm", "medulloblastoma", "epithelioid",
 
-                # ===== CHRONIC & METABOLIC DISEASES =====
+                # CHRONIC & METABOLIC DISEASES
                 "diabetes mellitus", "type 1 diabetes", "type 2 diabetes", "gestational diabetes",
                 "hypertension", "high blood pressure", "hypotension", "low blood pressure",
                 "hyperlipidemia", "high cholesterol", "atherosclerosis", "arteriosclerosis",
@@ -3527,14 +3527,14 @@ class AssetSelector:
         if _scene_is_medical:
             _asset_text_med = f"{asset.get('title', '')} {asset.get('tags', '')}".lower()
             _GENERIC_VID_SIGNALS = (
-                # ===== ORIGINAL =====
+                # ORIGINAL
                 "smiling", "smile", "handshake", "hallway", "corridor",
                 "happy doctor", "happy nurse", "waiting room", "reception",
                 "cheerful", "team meeting",
                 # ... (keep existing _GENERIC_VID_SIGNALS content)
             )
             _PRECISION_IMG_SIGNALS = (
-                # ===== ORIGINAL =====
+                # ORIGINAL
                 "anatomy", "diagram", "illustration", "histology", "pathology",
                 "mri", "ct", "xray", "x-ray", "ultrasound", "microscope",
                 "cross-section", "clinical scan", "medical illustration",
@@ -3551,12 +3551,12 @@ class AssetSelector:
             if asset_type == "video":
                 if any(sig in _asset_text_med for sig in _GENERIC_VID_SIGNALS):
                     raw -= 5.0
-                    logger.debug("🏥 Medical generic-video suppression -5.0 | src=%s", _asset_src)
+                    logger.debug(" Medical generic-video suppression -5.0 | src=%s", _asset_src)
             elif asset_type == "image":
                 if (_asset_src in _PRECISION_SOURCES
                         or any(sig in _asset_text_med for sig in _PRECISION_IMG_SIGNALS)):
                     raw += 4.0
-                    logger.debug("🔬 Medical precision-image boost +4.0 | src=%s", _asset_src)
+                    logger.debug(" Medical precision-image boost +4.0 | src=%s", _asset_src)
 
         # ── PRIMARY IMAGE PROVIDER BOOST (wikimedia / openverse / unsplash) ──
         # These are first-class providers, not fallback-only.
@@ -3591,7 +3591,7 @@ class AssetSelector:
         asset_url = asset.get("url", "")
         if asset_url and asset_url in self.used_assets:
             raw -= 3.0
-            logger.debug("🔁 Anti-repetition penalty -3.0 | url=%s", asset_url[:60])
+            logger.debug(" Anti-repetition penalty -3.0 | url=%s", asset_url[:60])
 
         # ── 6. Novelty bonus / usage penalty ─────────────────────────────────
         url = asset.get("url", "")
@@ -3626,7 +3626,7 @@ class AssetSelector:
             asset_text = f"{asset.get('tags', '')} {asset.get('title', '')}".lower()
             if any(pt in asset_text for pt in _MODERN_CHURCH_PENALTY_TERMS):
                 score *= 0.4
-                logger.debug("✝️  Modern-church penalty applied to asset")
+                logger.debug("  Modern-church penalty applied to asset")
 
         # ── 10. Cross-domain quality safety ──────────────────────────────────
         _asset_txt_qs = f"{asset.get('tags', '')} {asset.get('title', '')} {asset.get('description', '')}".lower()
@@ -3637,19 +3637,19 @@ class AssetSelector:
 
         if _domain_hint == "medical" and any(t in _asset_txt_qs for t in _MEDICAL_JUNK):
             score *= 0.25
-            logger.debug("🚫 Quality safety: medical-junk penalty ×0.25 | domain=medical")
+            logger.debug(" Quality safety: medical-junk penalty ×0.25 | domain=medical")
         elif _domain_hint == "sports" and any(t in _asset_txt_qs for t in _SPORTS_JUNK):
             score *= 0.25
-            logger.debug("🚫 Quality safety: sports-junk penalty ×0.25 | domain=sports")
+            logger.debug(" Quality safety: sports-junk penalty ×0.25 | domain=sports")
         elif _domain_hint in ("historical", "biblical", "ancient") and any(t in _asset_txt_qs for t in _HIST_JUNK):
             score *= 0.20
-            logger.debug("🚫 Quality safety: historical-junk penalty ×0.20 | domain=%s", _domain_hint)
+            logger.debug(" Quality safety: historical-junk penalty ×0.20 | domain=%s", _domain_hint)
         # Ocean penalty: suppress ocean/sea imagery unless topic explicitly mentions it
         if any(t in _asset_txt_qs for t in _OCEAN_TERMS):
             _topic_text_qs = scene_data.get("topic", scene_data.get("text", "")).lower()
             if not any(t in _topic_text_qs for t in _OCEAN_TERMS):
                 score *= 0.15
-                logger.debug("🚫 Quality safety: ocean off-topic penalty ×0.15")
+                logger.debug(" Quality safety: ocean off-topic penalty ×0.15")
 
         # ── 11. Phase 2A metadata adjustments ────────────────────────────────
         # PATCH 3: Media-intent modality bonus
@@ -3697,7 +3697,7 @@ class AssetSelector:
         # ── 12. Diagram preference boost ─────────────────────────────────────
         if scene_data.get("_prefers_diagrams") and asset_type == "image":
             score = min(1.0, score + 0.15)
-            logger.debug("📐 Phase2A diagram-preference boost +0.15")
+            logger.debug(" Phase2A diagram-preference boost +0.15")
 
         # ── 13. Avoid domains penalty ────────────────────────────────────────
         _avoid_domains = scene_data.get("_avoid_domains")
@@ -3709,23 +3709,23 @@ class AssetSelector:
             for _dom in _avoid_domains:
                 if _dom.lower() in _asset_combined:
                     score = max(0.0, score - 0.10)
-                    logger.debug("🚫 Phase2A avoid-domain penalty -0.10 | domain=%s", _dom)
+                    logger.debug(" Phase2A avoid-domain penalty -0.10 | domain=%s", _dom)
                     break
 
         # ── 14. Visual bias nudge ────────────────────────────────────────────
         _visual_bias = scene_data.get("_visual_bias")
         if _visual_bias == "image" and asset_type == "image":
             score = min(1.0, score + 0.08)
-            logger.debug("🎨 Phase2A visual-bias image nudge +0.08")
+            logger.debug(" Phase2A visual-bias image nudge +0.08")
         elif _visual_bias == "video" and asset_type == "video":
             score = min(1.0, score + 0.08)
-            logger.debug("🎨 Phase2A visual-bias video nudge +0.08")
+            logger.debug(" Phase2A visual-bias video nudge +0.08")
         elif _visual_bias == "image" and asset_type == "video":
             score = max(0.0, score - 0.05)
-            logger.debug("🎨 Phase2A visual-bias video suppression -0.05")
+            logger.debug(" Phase2A visual-bias video suppression -0.05")
         elif _visual_bias == "video" and asset_type == "image":
             score = max(0.0, score - 0.05)
-            logger.debug("🎨 Phase2A visual-bias image suppression -0.05")
+            logger.debug(" Phase2A visual-bias image suppression -0.05")
 
         # ── 15. Language secondary preference (medical images only) ─────────
         # PATCH 2: language is ONLY a small tie-break nudge, never a filter.
@@ -3740,10 +3740,10 @@ class AssetSelector:
             _asset_lang = self._detect_asset_language(_lang_text)
             if _asset_lang == "en":
                 score = min(1.0, score + self._LANGUAGE_PREFERENCE_NUDGE)
-                logger.debug("🌐 Language nudge +%.3f | lang=en", self._LANGUAGE_PREFERENCE_NUDGE)
+                logger.debug(" Language nudge +%.3f | lang=en", self._LANGUAGE_PREFERENCE_NUDGE)
             elif _asset_lang != "unknown":
                 score = max(0.0, score - self._LANGUAGE_PREFERENCE_NUDGE)
-                logger.debug("🌐 Language nudge -%.3f | lang=%s", self._LANGUAGE_PREFERENCE_NUDGE, _asset_lang)
+                logger.debug(" Language nudge -%.3f | lang=%s", self._LANGUAGE_PREFERENCE_NUDGE, _asset_lang)
 
         return score
 
@@ -3752,7 +3752,7 @@ class AssetSelector:
     async def get_best_asset(self, scene_data: Dict, topic: str,
                             media_type: str, target_duration: float = 10.0,
                             total_duration: float = 0.0) -> Optional[Dict]:
-        logger.info(f"🚀 get_best_asset | topic='{topic}' | type={media_type}")
+        logger.info(f" get_best_asset | topic='{topic}' | type={media_type}")
         scene_data['target_duration'] = target_duration
         # Retain total_duration for legacy telemetry only; reuse eligibility
         # is always the fixed current-render maximum of two.
@@ -3762,7 +3762,7 @@ class AssetSelector:
         # Extract modality for source routing and scoring.
         # Defaults to "general" so legacy call-sites work unchanged.
         modality = scene_data.get("modality", "general")
-        logger.info(f"🎯 AssetSelector modality={modality}")
+        logger.info(f" AssetSelector modality={modality}")
 
         query = self._build_search_query(scene_data, topic)
 
@@ -3833,7 +3833,7 @@ class AssetSelector:
                     ), timeout=rem
                 )
             except asyncio.TimeoutError:
-                logger.warning("⚡ Video fetch timeout q='%s'", q)
+                logger.warning(" Video fetch timeout q='%s'", q)
                 return []
 
         async def _timed_images(q, mod="general", dom=None):
@@ -3848,10 +3848,10 @@ class AssetSelector:
                 if result:
                     _providers = {a.get("source", "?") for a in result}
                     for _p in _providers:
-                        logger.info("🖼️ Image provider completed: %s | q='%s'", _p, q)
+                        logger.info(" Image provider completed: %s | q='%s'", _p, q)
                 return result
             except asyncio.TimeoutError:
-                logger.warning("⚡ Image fetch timeout q='%s'", q)
+                logger.warning(" Image fetch timeout q='%s'", q)
                 return []
 
         # ── Fetch candidates ──────────────────────────────────────────────────
@@ -3871,10 +3871,9 @@ class AssetSelector:
         video_assets = [v for v in video_assets if not _is_portrait_meta(v)]
         if len(video_assets) < _before_portrait_filter:
             logger.info(
-                "🚫 PORTRAIT REJECT: removed %d portrait/near-square videos (kept %d landscape)",
+                " PORTRAIT REJECT: removed %d portrait/near-square videos (kept %d landscape)",
                 _before_portrait_filter - len(video_assets), len(video_assets)
             )
-        # ── END PATCH BUG-1 ──────────────────────────────────────────────────
 
         # CHANGE 2: arm the image budget now, right before image retrieval
         # starts, so it's a genuine 10s image budget rather than a countdown
@@ -3954,7 +3953,7 @@ class AssetSelector:
             if video_assets:
                 assets.extend(video_assets)
             logger.info(
-                "🔬 DECISION: equal competition (domain=%s) — %d total assets | "
+                " DECISION: equal competition (domain=%s) — %d total assets | "
                 "top_image=%.3f top_video=%.3f",
                 _domain_hint, len(assets), top_image_score, top_video_score,
             )
@@ -3962,17 +3961,17 @@ class AssetSelector:
 
         elif video_assets and modality in PREFER_VIDEO_MODALITIES:
             assets = video_assets
-            logger.info("🎬 DECISION: video (clinical) | top_score=%.2f", top_video_score)
+            logger.info(" DECISION: video (clinical) | top_score=%.2f", top_video_score)
         elif _image_allowed and not video_assets:
             assets = image_assets
-            logger.info("🖼️ DECISION: image (no videos found)")
+            logger.info(" DECISION: image (no videos found)")
         elif _image_allowed and top_image_score > top_video_score:
             assets = image_assets if image_assets else video_assets
-            logger.info("🖼️ DECISION: image wins (score %.2f vs video %.2f)",
+            logger.info(" DECISION: image wins (score %.2f vs video %.2f)",
                         top_image_score, top_video_score)
         elif video_assets and not _image_allowed:
             assets = video_assets
-            logger.info("🎬 DECISION: video (image suppressed) | top_score=%.2f", top_video_score)
+            logger.info(" DECISION: video (image suppressed) | top_score=%.2f", top_video_score)
         elif video_assets and image_assets and top_video_score > top_image_score * 1.20:
             # Fair competition override: educational domains allow image at 70% of video score
             _FAIR_COMP_DOMAINS = {"medical", "anatomy", "educational", "documentary",
@@ -4006,18 +4005,18 @@ class AssetSelector:
                 "image_score=%.3f reason=video_motion_advantage",
                 scene_data.get("scene_index", "?"), top_video_score, top_image_score,
             )
-            logger.info("🖼️ DECISION: image-video competition | videos=%d images=%d",
+            logger.info(" DECISION: image-video competition | videos=%d images=%d",
                         len(video_assets), len(image_assets))
         elif video_assets:
             assets = video_assets
-            logger.info("🎬 DECISION: video (no images) | top_score=%.2f", top_video_score)
+            logger.info(" DECISION: video (no images) | top_score=%.2f", top_video_score)
         else:
             assets = image_assets
-            logger.info("🖼️ DECISION: image (last resort)")
+            logger.info(" DECISION: image (last resort)")
 
         # ── Fallback to topic query if still empty ────────────────────────────
         if not assets:
-            logger.info(f"🔄 Fallback query: '{topic}'")
+            logger.info(f" Fallback query: '{topic}'")
             if media_type == 'video':
                 assets = await _timed_videos(topic, modality, _domain)
                 assets = [v for v in assets if v.get("duration", 0) >= 2]
@@ -4051,7 +4050,7 @@ class AssetSelector:
             logger.info("All assets below quality floor - text fallback preferred over best-available stock")
             return None
         if not filtered:
-            logger.info("⚠️ All assets below quality threshold — using best available")
+            logger.info(" All assets below quality threshold — using best available")
             filtered = assets  # never return empty-handed
 
         # CHANGE 1 FIX: Removed the unconditional video-first reorder that
@@ -4070,7 +4069,7 @@ class AssetSelector:
         # `_IMAGE_INSERT_THRESHOLD_MAP`, and `_score_asset()` itself are
         # all unchanged; `filtered` now simply keeps the score-sorted order.
         logger.info(
-            "📶 Final order follows score (video-first override removed) | "
+            " Final order follows score (video-first override removed) | "
             "top_video=%.3f top_image=%.3f image_allowed=%s",
             top_video_score, top_image_score, _image_allowed,
         )
@@ -4091,14 +4090,14 @@ class AssetSelector:
             if reason:
                 _reject_stats[reason] = _reject_stats.get(reason, 0) + 1
                 self.asset_rejections[reason] = self.asset_rejections.get(reason, 0) + 1
-                logger.debug("❌ Hard-reject [%s] | url=%s", reason,
+                logger.debug(" Hard-reject [%s] | url=%s", reason,
                              candidate.get("url", "")[:60])
                 continue
             chosen = candidate
             break
 
         if any(_reject_stats.values()):
-            logger.info("🚫 Diversity hard-rejects this scene: %s", _reject_stats)
+            logger.info(" Diversity hard-rejects this scene: %s", _reject_stats)
 
         if chosen is None:
             valid_filtered = [
@@ -4111,17 +4110,17 @@ class AssetSelector:
                 and not self._diversity_hard_reject(c)
             ]
             if valid_filtered:
-                logger.info("⚠️ All hard-rejected — picking globally least-used valid asset")
+                logger.info(" All hard-rejected — picking globally least-used valid asset")
                 chosen = min(valid_filtered,
                              key=lambda a: self._url_use_count.get(a.get("url", ""), 0))
             else:
-                logger.warning("⚠️ No valid-URL candidates — returning None")
+                logger.warning(" No valid-URL candidates — returning None")
                 return None
 
         if chosen is None:
             return None
         if chosen.get('score', 0) <= 0:
-            logger.warning(f"⚠️ Chosen asset has score={chosen.get('score', 0):.3f} — proceeding with best available")
+            logger.warning(f" Chosen asset has score={chosen.get('score', 0):.3f} — proceeding with best available")
 
         # Download before consuming a usage slot. Legacy selector callers have
         # no later render-processing hook, so a successful downloaded asset is
@@ -4142,14 +4141,14 @@ class AssetSelector:
 
         if not local_path:
             logger.error(
-                "❌ DOWNLOAD FAILED | url='%s' | source=%s | type=%s",
+                " DOWNLOAD FAILED | url='%s' | source=%s | type=%s",
                 chosen.get("url", "")[:100], chosen.get("source", "?"), media_type,
             )
             return None
 
         if self._current_render_commit is not None:
             if not self._current_render_commit(chosen):
-                logger.warning("❌ CURRENT_RENDER_LIMIT after download | url='%s'", url[:100])
+                logger.warning(" CURRENT_RENDER_LIMIT after download | url='%s'", url[:100])
                 return None
 
         # Keep the selector's local diagnostics in sync only after successful
@@ -4168,12 +4167,12 @@ class AssetSelector:
         self._recent_tags.append(chosen.get("tags", "")[:30])
         self._recent_tags = self._recent_tags[-5:]
 
-        logger.info(f"📊 URL use count: {self._url_use_count[canonical]}/{max_reuse} | score: {chosen['score']:.3f}")
+        logger.info(f" URL use count: {self._url_use_count[canonical]}/{max_reuse} | score: {chosen['score']:.3f}")
 
         chosen['local_path'] = str(local_path)
         chosen['final_score'] = chosen['score']
         logger.info(
-            "✅ FINAL DECISION: %s %s | source=%s | score=%.3f | modality=%s",
+            " FINAL DECISION: %s %s | source=%s | score=%.3f | modality=%s",
             chosen.get("type", "?"), media_type, chosen.get("source", "?"),
             chosen["score"], modality,
         )

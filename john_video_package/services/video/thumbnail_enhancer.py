@@ -20,7 +20,7 @@ class ThumbnailEnhancer:
             return enhanced
 
         except Exception as e:
-            logger.error(f"❌ Thumbnail creation failed: {e}")
+            logger.error(f" Thumbnail creation failed: {e}")
             return await self._create_fallback_thumbnail(topic)
 
     async def _extract_video_frame(self, video_path: str):
@@ -94,7 +94,6 @@ class ThumbnailEnhancer:
         img = np.zeros((720, 1280, 3), dtype=np.uint8)
         img[:] = (50, 50, 150)  # Blue background
 
-        # Add text
         img = self._add_text(img, "Easy Medics Daily", (640, 200),
                             font_scale=2.0, color=(0, 255, 255), thickness=3)
         img = self._add_text(img, topic[:40], (640, 300),

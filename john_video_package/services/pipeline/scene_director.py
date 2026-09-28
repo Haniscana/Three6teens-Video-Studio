@@ -171,10 +171,8 @@ class InMemoryDirectionCache:
     def set(self, key, value) -> None:
         self._store[key] = value
 
-# ---------------------------------------------------------------------------
 # Ontology intent extraction — moved from intent_refiner.py (Phase migration:
 # SceneDirector is now the only semantic authority). Deterministic, rule-based.
-# ---------------------------------------------------------------------------
 
 _MODALITY_VIDEO_TRIGGERS = {
     "surgery", "operation", "procedure", "injection", "demonstration",

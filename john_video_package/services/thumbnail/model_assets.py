@@ -1,4 +1,3 @@
-# model_assets.py
 """
 Model registry + safe on-demand download for the Phase-1 thumbnail stack.
 

@@ -105,9 +105,7 @@ def _plan_fingerprint(plan: SearchPlan) -> str:
     return hashlib.md5(key.encode()).hexdigest()[:16]
 
 
-# ---------------------------------------------------------------------------
 # Diagnosis — pure function over already-computed outcomes
-# ---------------------------------------------------------------------------
 
 def diagnose(ctx: RecoveryContext) -> str:
     if ctx.collection_errors and not ctx.eligible.eligible and not ctx.ranked.ranked:
@@ -138,9 +136,7 @@ def diagnose(ctx: RecoveryContext) -> str:
     return FailureReason.UNKNOWN  # top score acceptable, no known failure — caller treats as success
 
 
-# ---------------------------------------------------------------------------
 # Policies — deterministic SearchPlan transforms only
-# ---------------------------------------------------------------------------
 
 class DropWeakestStrategyPolicy:
     name = "drop_weakest_strategy"

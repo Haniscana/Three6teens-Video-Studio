@@ -1,4 +1,3 @@
-# topic_visual_plan.py
 """
 Decides WHAT KIND of picture a topic needs before any query is written.
 

@@ -102,7 +102,6 @@ class ThumbnailScorer:
             except ImportError:
                 return 0.30
         return _SS().get_face_weight(domain)
-        # ── END PATCH ────────────────────────────────────────────────────
 
     # ── Phase 1: normalised face scoring (v2) ────────────────────────────────
     # The legacy score_face_composition() above is untouched. It can sum to 14

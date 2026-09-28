@@ -30,7 +30,7 @@ def load_config(path: str = "config.yaml"):
     config_path = Path(path)
 
     if not config_path.exists():
-        print("⚠️ Using default config")
+        print(" Using default config")
         return default_config
 
     try:
@@ -38,5 +38,5 @@ def load_config(path: str = "config.yaml"):
             data = yaml.safe_load(f) or {}
             return {**default_config, **data}
     except Exception as e:
-        print(f"⚠️ Config load failed: {e}")
+        print(f" Config load failed: {e}")
         return default_config

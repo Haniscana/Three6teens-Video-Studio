@@ -29,9 +29,7 @@ class AssetNormalizer:
     Every public method is a pure transformation — no I/O, no state mutation.
     """
 
-    # ------------------------------------------------------------------
     # Public interface
-    # ------------------------------------------------------------------
 
     def normalize(self, asset: dict) -> dict:
         """
@@ -144,19 +142,17 @@ class AssetNormalizer:
         )
         return normalized
 
-    # ------------------------------------------------------------------
     # Source detection
-    # ------------------------------------------------------------------
 
     def _detect_source(self, asset: Dict) -> str:
         url = str(asset.get("url", "")).lower()
         src = str(asset.get("source", "")).lower()
 
-        # 🔥 TRUST EXPLICIT SOURCE FIRST
+        #  TRUST EXPLICIT SOURCE FIRST
         if src:
             return src
 
-        # 🔥 FALLBACK DETECTION
+        #  FALLBACK DETECTION
         if "pexels" in url:
             return "pexels"
         if "pixabay" in url:
@@ -170,9 +166,7 @@ class AssetNormalizer:
 
         return "unknown"
 
-    # ------------------------------------------------------------------
     # ID extraction
-    # ------------------------------------------------------------------
 
     def _extract_id(self, asset: dict, source: str) -> str:
         """Return a stringified unique identifier for the asset.
@@ -193,9 +187,7 @@ class AssetNormalizer:
             ).hexdigest()[:16]
 
         return ""
-    # ------------------------------------------------------------------
     # Type detection
-    # ------------------------------------------------------------------
 
     def _detect_type(self, endpoint: str, duration: float, incoming_type: str = "") -> str:
         """Resolve to 'video' or 'image'.
@@ -206,9 +198,7 @@ class AssetNormalizer:
             return "video"
         return "image"
 
-    # ------------------------------------------------------------------
     # Title extraction & cleaning
-    # ------------------------------------------------------------------
 
     def _extract_raw_title(self, asset: dict, source: str) -> str:
         """Pull the best available title string for each source."""
@@ -250,9 +240,7 @@ class AssetNormalizer:
 
         return ""
 
-    # ------------------------------------------------------------------
     # Tag normalization
-    # ------------------------------------------------------------------
 
     def _extract_raw_tags(self, asset: dict, source: str) -> Any:
         """Return whatever the API provides as tags (string, list, or None)."""
@@ -315,9 +303,7 @@ class AssetNormalizer:
 
         return cleaned
 
-    # ------------------------------------------------------------------
     # Description normalization
-    # ------------------------------------------------------------------
 
     def _extract_description(
         self,
@@ -357,9 +343,7 @@ class AssetNormalizer:
             return " ".join(tags)
         return ""
 
-    # ------------------------------------------------------------------
     # Text signal generation
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _build_asset_text(title: str, tags: List[str], description: str) -> str:
@@ -378,9 +362,7 @@ class AssetNormalizer:
         """
         return f"{title} | {description} | {' '.join(tags)}"
 
-    # ------------------------------------------------------------------
     # URL resolution
-    # ------------------------------------------------------------------
 
     def _extract_urls(
         self, asset: dict, source: str, media_type: str
@@ -457,9 +439,7 @@ class AssetNormalizer:
         thumb_url = urls.get("small") or urls.get("thumb") or ""
         return url, thumb_url
 
-    # ------------------------------------------------------------------
     # Duration extraction
-    # ------------------------------------------------------------------
 
     def _extract_duration(self, asset: dict, source: str, endpoint: str, incoming_type: str = "") -> float:
         """
@@ -487,9 +467,7 @@ class AssetNormalizer:
         except (TypeError, ValueError):
             return 0.0
 
-    # ------------------------------------------------------------------
     # Validity flag
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _compute_validity(
@@ -511,9 +489,7 @@ class AssetNormalizer:
             return False
         return True
 
-    # ------------------------------------------------------------------
     # Helpers
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _safe_int(value: Any, default: int = 0) -> int:

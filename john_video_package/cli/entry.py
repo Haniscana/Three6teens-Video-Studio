@@ -11,9 +11,7 @@ from john_video_package.services.pipeline.intelligent_orchestrator import Intell
 logger = logging.getLogger(__name__)
 
 
-# -------------------------
 # Logging Setup
-# -------------------------
 def setup_logging():
     logging.basicConfig(
         level=logging.INFO,
@@ -24,14 +22,12 @@ def setup_logging():
     )
 
 
-# -------------------------
 # Voice Normalization
-# -------------------------
 def normalize_voice(user_voice: str) -> str:
     valid_voices = ["Christopher", "Jennifer", "Matthew", "Amy", "Joanna"]
 
     voice_map = {
-        "en": "Christopher",  # ✅ male default
+        "en": "Christopher",  #  male default
     }
 
     voice = user_voice
@@ -42,19 +38,17 @@ def normalize_voice(user_voice: str) -> str:
 
     # Validate
     if voice not in valid_voices:
-        print(f"⚠️ Invalid voice '{user_voice}', defaulting to Christopher")
+        print(f" Invalid voice '{user_voice}', defaulting to Christopher")
         voice = "Christopher"
 
     return voice
 
 
-# -------------------------
 # Main Async Logic
-# -------------------------
 async def main_async():
     try:
         setup_logging()
-        logger.info("🚀 Starting John Video Pipeline")
+        logger.info(" Starting John Video Pipeline")
 
         # CLI args
         parser = argparse.ArgumentParser(
@@ -80,7 +74,6 @@ async def main_async():
 
         print("STEP 1: About to call orchestrator")
 
-        # Run pipeline
         result = await orchestrator.create_complete_video(
             topic=args.topic,
             voice=voice,
@@ -91,21 +84,20 @@ async def main_async():
         print("STEP 2: Orchestrator returned")
         print("RESULT:", result)
 
-        # Handle result
         if result.get("success"):
-            logger.info("🎉 Video creation completed successfully!")
+            logger.info(" Video creation completed successfully!")
 
             if "video" in result:
-                logger.info(f"📹 Video file: {result['video']['file_path']}")
+                logger.info(f" Video file: {result['video']['file_path']}")
 
         else:
-            logger.error(f"❌ Video creation failed: {result.get('error', 'Unknown error')}")
+            logger.error(f" Video creation failed: {result.get('error', 'Unknown error')}")
             sys.exit(1)
 
     except Exception:
         import traceback
 
-        logger.error("💥 Fatal error occurred:")
+        logger.error(" Fatal error occurred:")
         traceback.print_exc()
         sys.exit(1)
 
@@ -114,9 +106,7 @@ async def main_async():
             orchestrator.close()
 
 
-# -------------------------
 # Entry Point
-# -------------------------
 def main():
     asyncio.run(main_async())
 

@@ -115,7 +115,7 @@ def _mark_provider_unhealthy(provider_name: str, reason: str = "") -> None:
     until = time.time() + _PROVIDER_COOLDOWN_SECS
     _PROVIDER_HEALTH[provider_name] = until
     logger.warning(
-        "❌ [%s] marked unhealthy%s — cooldown until %s",
+        " [%s] marked unhealthy%s — cooldown until %s",
         provider_name,
         f" ({reason})" if reason else "",
         datetime.fromtimestamp(until).strftime("%H:%M:%S"),
@@ -127,11 +127,8 @@ def _is_provider_healthy(provider_name: str) -> bool:
         logger.debug("[%s] still in cooldown — skipping", provider_name)
         return False
     return True
-# ── END PATCH ─────────────────────────────────────────────────────────────────
 
-# ────────────────────────────────────────────────────────────────────────────
 # HTTP session factory
-# ────────────────────────────────────────────────────────────────────────────
 
 def _build_session(retries: int = MAX_RETRIES_HTTP) -> "requests.Session":
     """Build a requests Session with retry logic and connection pooling."""
@@ -157,9 +154,7 @@ def _build_session(retries: int = MAX_RETRIES_HTTP) -> "requests.Session":
     return session
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Return-schema builder  (keeps ALL callers in sync with ImagePipeline)
-# ────────────────────────────────────────────────────────────────────────────
 
 def _empty_image_record() -> Dict:
     """Return a fully-initialised image record matching ImagePipeline's expected schema."""
@@ -187,9 +182,7 @@ def _empty_image_record() -> Dict:
     }
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Image quality validation helpers (OpenCV-based, CPU-light)
-# ────────────────────────────────────────────────────────────────────────────
 
 class ImageQualityFilter:
     """
@@ -262,7 +255,6 @@ class ImageQualityFilter:
             if black_ratio > 0.85:
                 logger.debug("QFilter: %.0f%% black pixels → reject %s", black_ratio * 100, path)
                 return False
-            # ── END PATCH ───────────────────────────────────────────────────
 
             # Brightness – mean pixel value
             brightness = float(gray.mean())
@@ -288,7 +280,6 @@ class ImageQualityFilter:
                     return False
             except Exception:
                 pass
-            # ── END PATCH ───────────────────────────────────────────────────
 
             # Blurriness – Laplacian variance (lower = blurrier)
             lap_var = float(_cv2.Laplacian(gray, _cv2.CV_64F).var())
@@ -333,9 +324,7 @@ class ImageQualityFilter:
             return 1.0
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Base provider
-# ────────────────────────────────────────────────────────────────────────────
 
 class BaseStockProvider:
     """Abstract base for all stock providers."""
@@ -423,9 +412,7 @@ class BaseStockProvider:
             self._session = None
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Pixabay provider
-# ────────────────────────────────────────────────────────────────────────────
 
 class PixabayProvider(BaseStockProvider):
     """
@@ -491,9 +478,7 @@ class PixabayProvider(BaseStockProvider):
         return results
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Pexels provider
-# ────────────────────────────────────────────────────────────────────────────
 
 class PexelsProvider(BaseStockProvider):
     """
@@ -559,9 +544,7 @@ class PexelsProvider(BaseStockProvider):
         return results
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Unsplash provider
-# ────────────────────────────────────────────────────────────────────────────
 
 class UnsplashProvider(BaseStockProvider):
     """
@@ -788,11 +771,8 @@ class OpenImagesProvider(BaseStockProvider):
         #  the OIDV7 Google Storage format when we have known class matches.)
         # In practice: return empty and let the Wikimedia provider cover gaps.
         return []
-# ── END PATCH: New providers ───────────────────────────────────────────────────
 
-# ────────────────────────────────────────────────────────────────────────────
 # Deduplication
-# ────────────────────────────────────────────────────────────────────────────
 
 class _DeduplicationRegistry:
     """Thread-safe URL deduplication across providers."""
@@ -811,9 +791,7 @@ class _DeduplicationRegistry:
         self._seen.clear()
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Thumbnail scoring helper  (preliminary, before ImagePipeline)
-# ────────────────────────────────────────────────────────────────────────────
 
 def _score_image_quality(record: dict, visual_bonus: float = 0.0) -> float:
     """
@@ -897,9 +875,7 @@ def _score_image_quality(record: dict, visual_bonus: float = 0.0) -> float:
             break
 
     return round(max(0.0, min(score, 10.0)), 2)
-# ────────────────────────────────────────────────────────────────────────────
 # Download engine
-# ────────────────────────────────────────────────────────────────────────────
 
 class _DownloadEngine:
     """
@@ -991,9 +967,7 @@ class _DownloadEngine:
         self._session.close()
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Unified fetcher  (main public class)
-# ────────────────────────────────────────────────────────────────────────────
 
 class UnifiedStockImageFetcher:
     """
@@ -1035,7 +1009,6 @@ class UnifiedStockImageFetcher:
 
         # ── PATCH: Always include Wikimedia (no key needed) ────────────────
         self._wikimedia = WikimediaProvider()
-        # ── END PATCH ─────────────────────────────────────────────────────
 
         if not self._providers:
             logger.warning(
@@ -1114,7 +1087,6 @@ class UnifiedStockImageFetcher:
 
         # ── PATCH: Track per-provider result counts for hierarchy logging ──
         _provider_counts: Dict[str, int] = {}
-        # ── END PATCH ─────────────────────────────────────────────────────
 
         # ── Domain-aware Wikimedia routing (immediate, not fallback-only) ───
         # If the retrieval domain is one WikimediaProvider already declares
@@ -1130,7 +1102,7 @@ class UnifiedStockImageFetcher:
         if _domain_prefers_wikimedia:
             _tier1_providers.append(self._wikimedia)
             logger.info(
-                "⚠ Domain %r prefers Wikimedia Commons — including in Tier 1 (parallel)",
+                " Domain %r prefers Wikimedia Commons — including in Tier 1 (parallel)",
                 context.domain,
             )
 
@@ -1151,11 +1123,10 @@ class UnifiedStockImageFetcher:
                     batch = fut.result()
                     # ── PATCH: per-provider logging ────────────────────────
                     if batch:
-                        logger.info("✅ [%s] query=%r → %d results", pname, q, len(batch))
+                        logger.info(" [%s] query=%r → %d results", pname, q, len(batch))
                         _provider_counts[pname] = _provider_counts.get(pname, 0) + len(batch)
                     else:
-                        logger.info("❌ [%s] query=%r → 0 results (failed or empty)", pname, q)
-                    # ── END PATCH ─────────────────────────────────────────
+                        logger.info(" [%s] query=%r → 0 results (failed or empty)", pname, q)
                     # ── RetrievalContext preservation: providers do not consume
                     # domain/subdomain/semantic_profile/search_intent directly
                     # (no provider API supports it — see PixabayProvider etc.,
@@ -1172,12 +1143,11 @@ class UnifiedStockImageFetcher:
                             _rec["retrieval_search_intent"] = context.search_intent
                     all_records.extend(batch)
                 except Exception as exc:
-                    logger.warning("❌ [%s] search failed for %r: %s", pname, q, exc)
+                    logger.warning(" [%s] search failed for %r: %s", pname, q, exc)
 
         # ── PATCH: Tier 1 result summary ──────────────────────────────────
         logger.info("Tier-1 stock API results: %d total | per-provider: %s",
                     len(all_records), _provider_counts)
-        # ── END PATCH ─────────────────────────────────────────────────────
 
         logger.info("Total raw records (pre-dedup): %d", len(all_records))
 
@@ -1199,7 +1169,7 @@ class UnifiedStockImageFetcher:
         # count-based fallback), so Wikimedia is never queried twice in one
         # fetch_images() call.
         if len(unique) < 5 and not _domain_prefers_wikimedia:
-            logger.info("⚠ Low stock results (%d) — querying Wikimedia Commons (Tier 1b)", len(unique))
+            logger.info(" Low stock results (%d) — querying Wikimedia Commons (Tier 1b)", len(unique))
             wm_batch: List[Dict] = []
             for query in queries[:3]:  # limit to top-3 queries to avoid rate-limiting
                 try:
@@ -1210,18 +1180,17 @@ class UnifiedStockImageFetcher:
                         context=context,
                     )
                     if wm_results:
-                        logger.info("✅ [wikimedia] query=%r → %d results", query, len(wm_results))
+                        logger.info(" [wikimedia] query=%r → %d results", query, len(wm_results))
                         wm_batch.extend(wm_results)
                     else:
-                        logger.info("❌ [wikimedia] query=%r → 0 results", query)
+                        logger.info(" [wikimedia] query=%r → 0 results", query)
                 except Exception as exc:
-                    logger.warning("❌ [wikimedia] query=%r failed: %s", query, exc)
+                    logger.warning(" [wikimedia] query=%r failed: %s", query, exc)
             for rec in wm_batch:
                 url = rec.get("url", "")
                 if url and not self._dedup.is_duplicate(url):
                     unique.append(rec)
             logger.info("After Wikimedia augmentation: %d records", len(unique))
-        # ── END PATCH ─────────────────────────────────────────────────────
 
         # ── Step 2b: Tier-2 pagination — bounded, only when still thin ─────
         # `page` was previously always fixed at 1 for every request. Rather
@@ -1234,7 +1203,7 @@ class UnifiedStockImageFetcher:
         _PAGINATION_QUERY_LIMIT = 2
         if len(unique) < _PAGINATION_THRESHOLD and self._providers:
             logger.info(
-                "⚠ Still thin after Tier 1/1b (%d) — requesting page 2 for top %d "
+                " Still thin after Tier 1/1b (%d) — requesting page 2 for top %d "
                 "quer%s (Tier 2)",
                 len(unique), _PAGINATION_QUERY_LIMIT,
                 "y" if _PAGINATION_QUERY_LIMIT == 1 else "ies",
@@ -1254,10 +1223,10 @@ class UnifiedStockImageFetcher:
                     try:
                         batch = fut.result()
                         if batch:
-                            logger.info("✅ [%s] page=2 → %d results", pname, len(batch))
+                            logger.info(" [%s] page=2 → %d results", pname, len(batch))
                         page2_records.extend(batch)
                     except Exception as exc:
-                        logger.warning("❌ [%s] page=2 search failed: %s", pname, exc)
+                        logger.warning(" [%s] page=2 search failed: %s", pname, exc)
             for rec in page2_records:
                 url = rec.get("url", "")
                 if url and not self._dedup.is_duplicate(url):
@@ -1370,7 +1339,6 @@ class UnifiedStockImageFetcher:
                 age_filtered.append(rec)
             unique = age_filtered
             logger.info("After age guard: %d records", len(unique))
-            # ── END PATCH ────────────────────────────────────────────────────────
 
         # ── Step 7: face detection → enrich records ────────────────────────
         if run_face_detection and download:
@@ -1554,9 +1522,7 @@ class UnifiedStockImageFetcher:
         return images
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Module-level convenience factory (mirrors asset_selector pattern)
-# ────────────────────────────────────────────────────────────────────────────
 
 def create_fetcher(output_dir: str = "temp_thumbnail_assets") -> UnifiedStockImageFetcher:
     """
@@ -1570,9 +1536,7 @@ def create_fetcher(output_dir: str = "temp_thumbnail_assets") -> UnifiedStockIma
     return UnifiedStockImageFetcher(output_dir=output_dir)
 
 
-# ────────────────────────────────────────────────────────────────────────────
 # Smoke-test / example usage (run directly: python stock_image_fetcher.py)
-# ────────────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     import json

@@ -1,4 +1,3 @@
-# thumbnail_concept_engine.py
 """
 Thumbnail Concept Engine — Thin Orchestration Layer
 =====================================================

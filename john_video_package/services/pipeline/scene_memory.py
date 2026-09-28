@@ -93,9 +93,7 @@ class SceneMemory:
         self._recent_palette_counts: Dict[str, int] = {}
         self._recent_style_counts: Dict[str, int] = {}
 
-    # ------------------------------------------------------------------
     # Writes — single deterministic entry point
-    # ------------------------------------------------------------------
 
     def record_selection(self, entry: SceneMemoryEntry) -> None:
         self._history.append(entry)
@@ -160,9 +158,7 @@ class SceneMemory:
         if counts[key] <= 0:
             del counts[key]
 
-    # ------------------------------------------------------------------
     # Reads — targeted queries (cheap, constant-time dict/set lookups)
-    # ------------------------------------------------------------------
 
     def was_asset_used(self, asset_id: str) -> bool:
         return asset_id in self._asset_records
@@ -219,9 +215,7 @@ class SceneMemory:
             "history_utilization": round(len(self._history) / self.max_history, 4) if self.max_history else 0.0,
         }
 
-    # ------------------------------------------------------------------
     # Serialization — debugging today, persistence-ready without redesign
-    # ------------------------------------------------------------------
 
     def to_dict(self) -> Dict[str, Any]:
         return {

@@ -105,9 +105,7 @@ def _provider_priority_bonus(asset_source: str, topic_category: str, visual_moda
         return (len(ranked) - ranked.index(src)) * _PROVIDER_PRIORITY_BONUS
     return 0.0
 
-# ---------------------------------------------------------------------------
 # Scoring constants
-# ---------------------------------------------------------------------------
 _SCORE_SYSTEM_MATCH     =  12.0
 _SCORE_CONNECTED_MATCH  =   8.0
 _SCORE_DIAGRAM_CLARITY  =   8.0
@@ -221,9 +219,7 @@ _PRECISION_MEDICAL_IMAGE_TERMS = frozenset({
 MAX_USAGE_PER_ASSET       = 2     # Max reuse before penalty is fully applied
 REPETITION_PENALTY        = 0.4
 
-# ---------------------------------------------------------------------------
 # Educational authority boost constants (Req 6)
-# ---------------------------------------------------------------------------
 _EDUCATIONAL_AUTHORITY_TERMS = frozenset({
     "diagram", "labeled", "label", "illustration", "medical illustration",
     "anatomy diagram", "symptom", "annotated", "cross section", "cross-section",
@@ -240,10 +236,8 @@ _ANTI_CINEMATIC_OK_TERMS = frozenset({
     "microscopy", "histology", "pathology", "specimen", "chart",
 })
 
-# ---------------------------------------------------------------------------
 # Ontology attention decay — prevents over-diffusion (Req 5)
 # Secondary / tertiary systems get progressively less attention weight.
-# ---------------------------------------------------------------------------
 _ONTOLOGY_DECAY_CURVE = [1.0, 0.55, 0.25]   # primary, secondary, tertiary multipliers
 
 
@@ -349,9 +343,7 @@ _STATIC_PREFERRED_MODALITIES = frozenset({
     "diagram", "medical_illustration", "infographic",
     "technical_illustration", "map",
 })
-# ===========================================================================
 # 1. Scoring Engine
-# ===========================================================================
 
 class ScoringEngine:
     """
@@ -623,7 +615,7 @@ class ScoringEngine:
 
         strict_assets = []
 
-        # ---- STRICT PHASE ----
+        # STRICT PHASE
         for asset in assets:
             text = _asset_text(asset)
             s = self._compute_strict(text, intent_system, required_terms, attention, asset, modality)
@@ -770,7 +762,7 @@ class ScoringEngine:
                 self._mark_asset_used(a)
             return strict_assets
 
-        # ---- RELAXED PHASE ----
+        # RELAXED PHASE
         logger.info("ScoringEngine: RELAXED fallback activated")
 
         relaxed_assets = []
@@ -859,7 +851,7 @@ class ScoringEngine:
                 )
                 relaxed_assets.append(asset_copy)
 
-        # ---- MERGE ----
+        # MERGE
         # PHASE 2A: a candidate that qualifies for strict phase used to keep
         # its strict-phase score even when the same candidate also went
         # through the relaxed pass (which runs over the full list whenever
@@ -955,9 +947,7 @@ class ScoringEngine:
         score = 0.0
         _is_video = asset is not None and asset.get("type") == "video"
 
-        # -----------------------------------
         # VIDEO BOOST (ENHANCED)
-        # -----------------------------------
         if asset and asset.get("type") == "video":
             if modality == "diagram":
                 score -= 1.0  # Diagrams prefer static images — demote video
@@ -965,9 +955,7 @@ class ScoringEngine:
 
         asset_systems = self._detect_asset_systems(text)
 
-        # ------------------------------
         # SYSTEM MATCH (ATTENTION-AWARE)
-        # ------------------------------
         if intent_system != "unknown":
 
             matched = False
@@ -978,13 +966,13 @@ class ScoringEngine:
                     matched = True
                     break
 
-                # 🟢 ONTOLOGY COMPATIBILITY (parity with _compute_relaxed)
+                #  ONTOLOGY COMPATIBILITY (parity with _compute_relaxed)
                 if are_systems_compatible(intent_system, asset_sys):
                     score += _SCORE_CONNECTED_MATCH
                     matched = True
                     break
 
-                # 🔴 ATTENTION OVERRIDE
+                #  ATTENTION OVERRIDE
                 attn_score = attention.get(asset_sys, 0.0)
 
                 if attn_score >= 0.5:
@@ -993,22 +981,20 @@ class ScoringEngine:
                     break
 
             if not matched:
-                # 🔥 allow weak pass if no system detected
+                #  allow weak pass if no system detected
                 if not asset_systems:
                     score += 2.0
                 else:
                     if asset and (asset.get("source", "") in _PRECISION_MEDICAL_SOURCES):
                         logger.info(
-                            "🚫 STRICT_SYSTEM_REJECT precision_source=%s intent_system=%s "
+                            " STRICT_SYSTEM_REJECT precision_source=%s intent_system=%s "
                             "asset_systems=%s url=%s",
                             asset.get("source"), intent_system, asset_systems,
                             (asset.get("url", "") or "")[-60:],
                         )
                     return 0.0
 
-        # ------------------------------
         # REQUIRED TERMS
-        # ------------------------------
         if required_terms:
             hits = sum(
                 1 for term in required_terms
@@ -1033,18 +1019,14 @@ class ScoringEngine:
             re.search(rf"\b{re.escape(term.lower())}\b", text) for term in required_terms
         )
 
-        # ------------------------------
         # DIAGRAM REQUIREMENT
-        # ------------------------------
         if word_match(text, _DIAGRAM_TERMS):
             score += _SCORE_DIAGRAM_CLARITY
         else:
             score += 2.0  # allow non-diagram but weaker
 
-        # ─────────────────────────────────────────────────────────────────
         # PATCH 1C: Hard domain bias — boost medically-relevant terms, penalize contaminants
         # Inserted here (before lifestyle penalty)
-        # ─────────────────────────────────────────────────────────────────
         _domain_bias = getattr(self, '_current_domain', 'general')
         _asset_text_lower = text.lower()
 
@@ -1058,7 +1040,7 @@ class ScoringEngine:
                 score += 5.0
             if any(t in _asset_text_lower for t in _MEDICAL_CONTAMINANTS):
                 score -= 8.0  # Hard penalty
-                logger.debug(f"🏥 PATCH 1C: Medical contaminant penalty applied")
+                logger.debug(f" PATCH 1C: Medical contaminant penalty applied")
 
         elif _domain_bias in ("spiritual", "religious"):
             _SPIRITUAL_RELEVANT = {"prayer", "worship", "church", "bible", "scripture", "kneel", "faith", "cross",
@@ -1071,11 +1053,8 @@ class ScoringEngine:
             if any(t in _asset_text_lower for t in _SPIRITUAL_CONTAMINANTS):
                 score -= 8.0
                 logger.debug("Spiritual contaminant penalty applied")
-        # ─────────────────────────────────────────────────────────────────
 
-        # ------------------------------
         # LIFESTYLE PENALTY
-        # ------------------------------
         if word_match(text, _LIFESTYLE_TERMS):
             score -= 6.0  # softer penalty
 
@@ -1111,7 +1090,7 @@ class ScoringEngine:
                     # Generic medical video: suppress multiplier, apply penalty
                     score *= MEDICAL_GENERIC_VIDEO_PENALTY
                     logger.debug(
-                        "🏥 MEDICAL generic-video penalty=%.1f | score=%.2f",
+                        " MEDICAL generic-video penalty=%.1f | score=%.2f",
                         MEDICAL_GENERIC_VIDEO_PENALTY, score
                     )
                 elif _is_precision_asset:
@@ -1122,7 +1101,7 @@ class ScoringEngine:
                     # an automatic relevance advantage or disadvantage.
                     score *= MEDICAL_PRECISION_MULTIPLIER
                     logger.debug(
-                        "🔬 MEDICAL_PRECISION_MULTIPLIER=%.1f (precision video) | score=%.2f",
+                        " MEDICAL_PRECISION_MULTIPLIER=%.1f (precision video) | score=%.2f",
                         MEDICAL_PRECISION_MULTIPLIER, score
                     )
                 else:
@@ -1130,14 +1109,14 @@ class ScoringEngine:
                     # full non-medical multiplier — so images can compete fairly.
                     score *= MEDICAL_VIDEO_MULTIPLIER
                     logger.debug(
-                        "🎬 MEDICAL_VIDEO_MULTIPLIER=%.1f (medical-specific) | score=%.2f",
+                        " MEDICAL_VIDEO_MULTIPLIER=%.1f (medical-specific) | score=%.2f",
                         MEDICAL_VIDEO_MULTIPLIER, score
                     )
             else:
                 # Non-medical: apply flat video multiplier
                 score *= VIDEO_PRIORITY_MULTIPLIER
                 logger.debug(
-                    "🎬 VIDEO_PRIORITY_MULTIPLIER=%.1f applied | score=%.2f",
+                    " VIDEO_PRIORITY_MULTIPLIER=%.1f applied | score=%.2f",
                     VIDEO_PRIORITY_MULTIPLIER, score
                 )
         elif not _is_video:
@@ -1152,7 +1131,7 @@ class ScoringEngine:
             if _is_precision_asset and _media_eligible_for_precision:
                 score *= MEDICAL_PRECISION_MULTIPLIER
                 logger.debug(
-                    "🔬 MEDICAL_PRECISION_MULTIPLIER=%.1f (system=%s) | score=%.2f",
+                    " MEDICAL_PRECISION_MULTIPLIER=%.1f (system=%s) | score=%.2f",
                     MEDICAL_PRECISION_MULTIPLIER, asset_source, score,
                 )
             elif any(t in text for t in _ANTI_CINEMATIC_OK_TERMS) and _is_medical_domain and _has_concept_evidence:
@@ -1161,12 +1140,12 @@ class ScoringEngine:
                 # penalised for lacking faces or motion. Apply a lighter neutral boost
                 # so they compete fairly without over-inflating non-precision assets.
                 score *= 1.8
-                logger.debug("📚 EDU_DIAGRAM neutral boost ×1.8 | score=%.2f", score)
+                logger.debug(" EDU_DIAGRAM neutral boost ×1.8 | score=%.2f", score)
 
         _edu_boost = _educational_authority_score(text, asset)
         if _edu_boost > 0.0:
             score += _edu_boost
-            logger.debug("📚 EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
+            logger.debug(" EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
 
         # PATCH G3: domain-aware medical specificity boost
         # Pass topic_category from outer scope — default "general" if not available
@@ -1186,9 +1165,7 @@ class ScoringEngine:
         score = 0.0
         _is_video = asset is not None and asset.get("type") == "video"
 
-        # -----------------------------------
         # VIDEO BOOST (ENHANCED)
-        # -----------------------------------
         if asset and asset.get("type") == "video":
             if modality == "diagram":
                 score -= 1.0  # Diagrams prefer static images
@@ -1267,7 +1244,7 @@ class ScoringEngine:
                 if _is_generic_video:
                     score *= MEDICAL_GENERIC_VIDEO_PENALTY
                     logger.debug(
-                        "🏥 RELAXED generic-video penalty=%.1f | score=%.2f",
+                        " RELAXED generic-video penalty=%.1f | score=%.2f",
                         MEDICAL_GENERIC_VIDEO_PENALTY, score
                     )
                 elif _is_precision_asset:
@@ -1275,20 +1252,20 @@ class ScoringEngine:
                     # when the video itself carries scene-specific evidence.
                     score *= MEDICAL_PRECISION_MULTIPLIER
                     logger.debug(
-                        "🔬 RELAXED MEDICAL_PRECISION_MULTIPLIER=%.1f (precision video) | score=%.2f",
+                        " RELAXED MEDICAL_PRECISION_MULTIPLIER=%.1f (precision video) | score=%.2f",
                         MEDICAL_PRECISION_MULTIPLIER, score
                     )
                 else:
                     # PATCH G2: same moderate boost in relaxed phase
                     score *= MEDICAL_VIDEO_MULTIPLIER
                     logger.debug(
-                        "🎬 MEDICAL_VIDEO_MULTIPLIER=%.1f (relaxed, medical-specific) | score=%.2f",
+                        " MEDICAL_VIDEO_MULTIPLIER=%.1f (relaxed, medical-specific) | score=%.2f",
                         MEDICAL_VIDEO_MULTIPLIER, score
                     )
             else:
                 score *= VIDEO_PRIORITY_MULTIPLIER
                 logger.debug(
-                    "🎬 VIDEO_PRIORITY_MULTIPLIER=%.1f applied | score=%.2f",
+                    " VIDEO_PRIORITY_MULTIPLIER=%.1f applied | score=%.2f",
                     VIDEO_PRIORITY_MULTIPLIER, score
                 )
         elif not _is_video and _is_medical_domain:
@@ -1299,7 +1276,7 @@ class ScoringEngine:
             if _is_precision_asset and _media_eligible_for_precision:
                 score *= MEDICAL_PRECISION_MULTIPLIER
                 logger.debug(
-                    "🔬 RELAXED MEDICAL_PRECISION_MULTIPLIER=%.1f | source=%s | score=%.2f",
+                    " RELAXED MEDICAL_PRECISION_MULTIPLIER=%.1f | source=%s | score=%.2f",
                     MEDICAL_PRECISION_MULTIPLIER, asset_source, score,
                 )
 
@@ -1307,7 +1284,7 @@ class ScoringEngine:
         _edu_boost = _educational_authority_score(text, asset)
         if _edu_boost > 0.0:
             score += _edu_boost
-            logger.debug("📚 RELAXED EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
+            logger.debug(" RELAXED EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
 
         # PATCH G3: domain-aware medical specificity boost (relaxed phase)
         _med_spec = _medical_specificity_score(text, asset, "medical" if intent_system != "unknown" else "general")
@@ -1319,9 +1296,7 @@ class ScoringEngine:
         text = _asset_text(asset)
         score = 0.0
 
-        # ------------------------------
         # SYSTEM MATCH (multi-system aware)
-        # ------------------------------
         if intent_system != "unknown":
             systems = self._detect_asset_systems(text)
 
@@ -1330,17 +1305,13 @@ class ScoringEngine:
             elif any(are_systems_compatible(intent_system, s) for s in systems):
                 score += _SCORE_CONNECTED_MATCH
 
-        # ------------------------------
         # DIAGRAM / EDUCATIONAL QUALITY
-        # ------------------------------
         if word_match(text, _DIAGRAM_TERMS):
             score += _SCORE_DIAGRAM_CLARITY
         else:
             score += 2.0  # allow non-diagram but weaker
 
-        # ------------------------------
         # SEMANTIC MATCH (required terms)
-        # ------------------------------
         if required_terms:
             hits = sum(
                 1 for term in required_terms
@@ -1348,9 +1319,7 @@ class ScoringEngine:
             )
             score += _SCORE_SEMANTIC_SIM * (hits / len(required_terms))
 
-        # ------------------------------
         # LIFESTYLE PENALTY
-        # ------------------------------
         lifestyle_hits = word_match_count(text, _LIFESTYLE_TERMS)
         if lifestyle_hits:
             if word_match(text, _LIFESTYLE_TERMS):
@@ -1384,7 +1353,7 @@ class ScoringEngine:
                     )
                     if _has_marine_contaminant and not _has_confirming_term:
                         logger.debug(
-                            "🐴 HIPPOCAMPUS_POLYSEMY_GUARD: rejected neurological match "
+                            " HIPPOCAMPUS_POLYSEMY_GUARD: rejected neurological match "
                             "(marine/taxonomic contaminant present, no confirming brain term)"
                         )
                         continue
@@ -1393,9 +1362,7 @@ class ScoringEngine:
                 break
         return found
 
-# ===========================================================================
 # 2. Failure Simulator
-# ===========================================================================
 
 class FailureSimulator:
     """
@@ -1477,9 +1444,7 @@ class FailureSimulator:
         lifestyle = word_match_count(text, _LIFESTYLE_TERMS)
         medical = word_match_count(text, _DIAGRAM_TERMS)
         return lifestyle > medical
-# ===========================================================================
 # 3. Stochastic Ranker
-# ===========================================================================
 
 class StochasticRanker:
     """
@@ -1557,9 +1522,7 @@ class StochasticRanker:
         return all_assets
 
 
-# ===========================================================================
 # 4. Fallback Controller
-# ===========================================================================
 
 class FallbackController:
     """
@@ -1638,7 +1601,6 @@ class FallbackController:
         logger.error("FallbackController: ALL fallback steps exhausted — returning []")
         return []
 
-    # ------------------------------------------------------------------ #
 
     def _expand_query(self, system: str, subject: str, condition: str) -> str:
         """

@@ -241,16 +241,16 @@ class AssetIntelligenceLayer:
 
         if len(filtered) < before:
             logger.info(
-                "🚫 SESSION DEDUP: removed %d already-used assets (kept %d)",
+                " SESSION DEDUP: removed %d already-used assets (kept %d)",
                 before - len(filtered), len(filtered)
             )
 
         if not filtered:
-            logger.warning("⚠️ SESSION DEDUP: all candidates session-used — releasing pool for this scene")
+            logger.warning(" SESSION DEDUP: all candidates session-used — releasing pool for this scene")
             eligibility_predicate = tracker_snapshot.get("eligibility_predicate")
             if eligibility_predicate is None or eligibility_predicate(best_asset):
                 return [best_asset]
-            logger.warning("🚫 SESSION DEDUP: best candidate is hard usage-blocked")
+            logger.warning(" SESSION DEDUP: best candidate is hard usage-blocked")
             return []
 
         return filtered

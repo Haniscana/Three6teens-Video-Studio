@@ -26,7 +26,6 @@ _DOMAIN_PALETTE = {
     "documentary":  {"top": (15, 15, 15),   "bot": (5, 5, 5),     "accent": (160, 160, 160)},
     "general":      {"top": (15, 15, 30),   "bot": (5, 5, 15),    "accent": (80, 80, 200)},
 }
-# ── END PATCH ─────────────────────────────────────────────────────────────────
 
 
 class AIThumbnailGenerator:
@@ -221,4 +220,3 @@ class AIThumbnailGenerator:
         except Exception as final_exc:
             print("Emergency image write failed:", final_exc)
             return ""
-    # ── END PATCH ─────────────────────────────────────────────────────────────

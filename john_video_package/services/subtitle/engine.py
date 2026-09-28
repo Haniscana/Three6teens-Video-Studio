@@ -15,9 +15,8 @@ class SubtitleEngine:
     async def generate_subtitles(self, audio_file: str, script: str, output_file: str) -> str:
         """Generate perfectly synced subtitles with accurate timing"""
         try:
-            logger.info("🎯 Generating PERFECTLY SYNCED subtitles...")
+            logger.info(" Generating PERFECTLY SYNCED subtitles...")
 
-            # Ensure output directory exists
             output_path = Path(output_file)
             output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -26,7 +25,7 @@ class SubtitleEngine:
             duration_ms = len(audio)
             duration_sec = duration_ms / 1000.0
 
-            logger.info(f"⏱️ Audio duration: {duration_sec:.2f}s")
+            logger.info(f"⏱ Audio duration: {duration_sec:.2f}s")
 
             # Generate perfectly timed subtitles
             subtitles = await self._generate_perfect_srt(script, duration_sec)
@@ -34,11 +33,11 @@ class SubtitleEngine:
             with open(output_file, 'w', encoding='utf-8') as f:
                 f.write(subtitles)
 
-            logger.info(f"✅ PERFECT SRT file generated: {output_file}")
+            logger.info(f" PERFECT SRT file generated: {output_file}")
             return output_file
 
         except Exception as e:
-            logger.error(f"❌ Subtitle generation failed: {e}")
+            logger.error(f" Subtitle generation failed: {e}")
             return await self._emergency_subtitles(audio_file, script, output_file)
 
     async def _generate_perfect_srt(self, script: str, total_duration: float) -> str:
@@ -50,10 +49,10 @@ class SubtitleEngine:
         chunks = self._split_into_speech_chunks(script)
 
         if not chunks:
-            logger.warning("❌ No valid chunks found, using fallback")
+            logger.warning(" No valid chunks found, using fallback")
             return await self._create_timed_fallback(script, total_duration)
 
-        logger.info(f"🗣️ Processing {len(chunks)} speech chunks")
+        logger.info(f" Processing {len(chunks)} speech chunks")
 
         # Calculate precise timing for each chunk
         srt_content = ""
@@ -69,7 +68,6 @@ class SubtitleEngine:
             word_count = len(chunk.split())
             chunk_duration = word_count / words_per_second
 
-            # Ensure reasonable bounds
             chunk_duration = max(2.0, min(8.0, chunk_duration))
 
             # Don't exceed total duration
@@ -91,7 +89,7 @@ class SubtitleEngine:
 
             current_time = end_time + 0.1  # Small gap
 
-        logger.info(f"✅ Generated {len(chunks)} perfectly timed subtitle segments")
+        logger.info(f" Generated {len(chunks)} perfectly timed subtitle segments")
         return srt_content
 
     def _clean_script(self, script: str) -> str:

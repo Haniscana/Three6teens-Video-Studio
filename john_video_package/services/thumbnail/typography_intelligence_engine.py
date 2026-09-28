@@ -1,4 +1,3 @@
-# typography_intelligence_engine.py
 """
 Typography Intelligence Engine — Pre-Render Planning Layer
 ============================================================
@@ -252,7 +251,7 @@ class TypographyIntelligenceEngine:
         )
 
         logger.info(
-            "📝 TypographyPlan: presence=%s strategy=%s personality=%s "
+            " TypographyPlan: presence=%s strategy=%s personality=%s "
             "emphasis=%s badge=%s layout=%s placement=%s words≤%d confidence=%.2f",
             result.text_presence.value,
             result.headline_strategy.value,

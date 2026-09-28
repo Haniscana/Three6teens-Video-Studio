@@ -21,7 +21,7 @@ class AssetUsageTracker:
         self.available_assets: Dict[str, List[str]] = {}  # Cache for available assets
         self.max_reuse_per_video = 3  # Maximum times an asset can be reused per video
         self.asset_reuse_count: Dict[str, Dict[str, int]] = {}  # Track reuse per video
-        logger.info(f"📊 Asset usage tracking initialized: {self.tracking_file}")
+        logger.info(f" Asset usage tracking initialized: {self.tracking_file}")
 
     def _load_usage_data(self) -> Dict:
         """Load asset usage data from JSON file"""
@@ -29,10 +29,10 @@ class AssetUsageTracker:
             if self.tracking_file.exists():
                 with open(self.tracking_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                    logger.info(f"📊 Loaded existing asset usage data")
+                    logger.info(f" Loaded existing asset usage data")
                     return data
         except Exception as e:
-            logger.warning(f"⚠️ Failed to load asset usage data: {e}")
+            logger.warning(f" Failed to load asset usage data: {e}")
 
         base_data = {
             "background_videos": {"used": [], "last_reset": datetime.now().isoformat()},
@@ -41,7 +41,7 @@ class AssetUsageTracker:
             "intro_videos": {"used": [], "last_reset": datetime.now().isoformat()},
             "thumbnail_backgrounds": {"used": [], "last_reset": datetime.now().isoformat()}
         }
-        logger.info("📊 Initialized new asset usage tracking")
+        logger.info(" Initialized new asset usage tracking")
         return base_data
 
     def _save_usage_data(self):
@@ -50,9 +50,9 @@ class AssetUsageTracker:
             self.tracking_file.parent.mkdir(parents=True, exist_ok=True)
             with open(self.tracking_file, 'w', encoding='utf-8') as f:
                 json.dump(self.usage_data, f, indent=2)
-            logger.debug("📊 Saved asset usage data")
+            logger.debug(" Saved asset usage data")
         except Exception as e:
-            logger.warning(f"⚠️ Failed to save asset usage data: {e}")
+            logger.warning(f" Failed to save asset usage data: {e}")
 
     def add_asset(self, asset_type: str, asset_path: str):
         """Add an asset to the tracking system"""
@@ -64,15 +64,14 @@ class AssetUsageTracker:
             if asset_type in self.available_assets:
                 del self.available_assets[asset_type]
 
-            logger.debug(f"📝 Added asset to tracking: {Path(asset_path).name} in {asset_type}")
+            logger.debug(f" Added asset to tracking: {Path(asset_path).name} in {asset_type}")
 
         except Exception as e:
-            logger.warning(f"⚠️ Failed to add asset {asset_path} to {asset_type}: {e}")
+            logger.warning(f" Failed to add asset {asset_path} to {asset_type}: {e}")
 
     def get_available_assets(self, asset_type: str) -> List[str]:
         """Get list of available assets that haven't been used recently"""
         try:
-            # Check cache first
             if asset_type in self.available_assets:
                 return self.available_assets[asset_type]
 
@@ -86,12 +85,12 @@ class AssetUsageTracker:
             }
 
             if asset_type not in asset_dirs:
-                logger.warning(f"❌ Unknown asset type: {asset_type}")
+                logger.warning(f" Unknown asset type: {asset_type}")
                 return []
 
             asset_path = Path.cwd() / "assets" / asset_dirs[asset_type]
             if not asset_path.exists():
-                logger.warning(f"📁 Asset path does not exist: {asset_path}")
+                logger.warning(f" Asset path does not exist: {asset_path}")
                 return []
 
             # Get all files based on asset type
@@ -115,7 +114,7 @@ class AssetUsageTracker:
                     files.extend(asset_path.glob(ext.upper()))
 
             if not files:
-                logger.warning(f"📁 No files found in: {asset_path}")
+                logger.warning(f" No files found in: {asset_path}")
                 return []
 
             # Filter out recently used assets
@@ -124,7 +123,7 @@ class AssetUsageTracker:
 
             # If all assets have been used, reset and use all
             if not available and files:
-                logger.info(f"🔄 All {asset_type} have been used, resetting usage tracking")
+                logger.info(f" All {asset_type} have been used, resetting usage tracking")
                 self.usage_data[asset_type]["used"] = []
                 available = [str(f) for f in files]
                 self._save_usage_data()
@@ -138,7 +137,7 @@ class AssetUsageTracker:
             return available
 
         except Exception as e:
-            logger.warning(f"⚠️ Failed to get available assets for {asset_type}: {e}")
+            logger.warning(f" Failed to get available assets for {asset_type}: {e}")
             return []
 
     def get_available_assets_with_reuse_limit(self, asset_type: str, video_id: str) -> List[str]:
@@ -162,7 +161,7 @@ class AssetUsageTracker:
 
         # If all assets have been used too many times, reset for this video
         if not available and all_assets:
-            logger.info(f"🔄 All assets used {self.max_reuse_per_video} times, resetting for {video_id}")
+            logger.info(f" All assets used {self.max_reuse_per_video} times, resetting for {video_id}")
             self.asset_reuse_count[video_id] = {}
             available = all_assets.copy()
 
@@ -177,7 +176,7 @@ class AssetUsageTracker:
         # Use sequence number to select asset (round-robin)
         selected_index = (sequence - 1) % len(available)
         selected_asset = available[selected_index]
-        logger.debug(f"🎯 Selected asset: {Path(selected_asset).name} from {asset_type}")
+        logger.debug(f" Selected asset: {Path(selected_asset).name} from {asset_type}")
         return selected_asset
 
     def mark_asset_used(self, asset_type: str, asset_path: str):
@@ -194,7 +193,7 @@ class AssetUsageTracker:
             if asset_type in self.available_assets:
                 del self.available_assets[asset_type]
             self._save_usage_data()
-            logger.debug(f"📝 Marked {Path(asset_str).name} as used in {asset_type}")
+            logger.debug(f" Marked {Path(asset_str).name} as used in {asset_type}")
 
     def mark_asset_used_with_count(self, asset_type: str, asset_path: str, video_id: str):
         """Mark asset as used with reuse counting"""
@@ -209,7 +208,7 @@ class AssetUsageTracker:
         asset_str = str(asset_path)
         reuse_counts[asset_str] = reuse_counts.get(asset_str, 0) + 1
 
-        logger.debug(f"📊 Asset {Path(asset_str).name} used {reuse_counts[asset_str]} times")
+        logger.debug(f" Asset {Path(asset_str).name} used {reuse_counts[asset_str]} times")
 
     def reset_usage(self, asset_type: str = None):
         """Reset usage tracking for specific asset type or all"""
@@ -220,14 +219,14 @@ class AssetUsageTracker:
                 # Clear cache
                 if asset_type in self.available_assets:
                     del self.available_assets[asset_type]
-                logger.info(f"🔄 Reset usage tracking for {asset_type}")
+                logger.info(f" Reset usage tracking for {asset_type}")
         else:
             for atype in self.usage_data:
                 self.usage_data[atype]["used"] = []
                 self.usage_data[atype]["last_reset"] = datetime.now().isoformat()
             # Clear all cache
             self.available_assets.clear()
-            logger.info("🔄 Reset usage tracking for all asset types")
+            logger.info(" Reset usage tracking for all asset types")
 
         self._save_usage_data()
 
@@ -235,7 +234,7 @@ class AssetUsageTracker:
         """Reset reuse count for a specific video"""
         if video_id in self.asset_reuse_count:
             del self.asset_reuse_count[video_id]
-            logger.info(f"🔄 Reset reuse count for video {video_id}")
+            logger.info(f" Reset reuse count for video {video_id}")
 
     def get_asset_stats(self) -> Dict[str, Dict[str, int]]:
         """Get statistics about available vs used assets"""

@@ -31,7 +31,6 @@ except ImportError:
         _css              = None
         _ReuseCache       = None
         _classify_archetype = None
-# ── END PATCH ────────────────────────────────────────────────────────────
 
 # Phase 1: model-based scorer (CLIP + face expression + quality + composition).
 # Optional: any import/model failure silently keeps the legacy scoring path.
@@ -91,7 +90,6 @@ class ImagePipeline:
         # ── PATCH: reuse memory + media balance tracker ───────────────────
         self._reuse_cache = _ReuseCache() if _ReuseCache is not None else None
         self._media_tracker = {"video": 0, "image": 0}  # per-run counts
-        # ── END PATCH ────────────────────────────────────────────────────
 
     def select(
             self,
@@ -141,9 +139,9 @@ class ImagePipeline:
                          if not self._reuse_cache.is_hard_blocked(img)]
             _blocked = _before - len(_relevant)
             if _blocked:
-                print(f"🚫 Hard-blocked {_blocked} image(s) seen in last 20 videos")
+                print(f" Hard-blocked {_blocked} image(s) seen in last 20 videos")
             if not _relevant:
-                print("⚠️  All candidates recently used — reuse unavoidable")
+                print("  All candidates recently used — reuse unavoidable")
                 _relevant = images
 
         # ── Stage 3 – Score remaining candidates ─────────────────────────────
@@ -179,7 +177,7 @@ class ImagePipeline:
         # value. Cleared at the top of each select() call.
         self.last_ranked = list(_relevant)
 
-        print(f"🔍 Best composite score: {best['score']:.2f} "
+        print(f" Best composite score: {best['score']:.2f} "
               f"| face={best.get('face_detected', False)} "
               f"| eye={best.get('eye_visible', False)} "
               f"| reuse_pen={best.get('_reuse_penalty', 0.0):.2f} "
@@ -232,20 +230,18 @@ class ImagePipeline:
                         and _v2.passes_gate(best_face, _domain, _v2_ctx.get("kind", "people")))
                 # For non-health domains, require at least one topic word match
                 if _face_topic_match or _domain == "health":
-                    print("🎯 Selecting face-dominant image (eye-visible override)")
+                    print(" Selecting face-dominant image (eye-visible override)")
                     self._finalize_selection(best_face, topic, _niche)
                     return best_face
                 else:
-                    print("⚠️  Face image rejected — topic mismatch, falling back to semantic best")
+                    print("  Face image rejected — topic mismatch, falling back to semantic best")
                     # ── PATCH B3-FIX: return semantic best instead of AI fallback ──
                     # best is already the top-scored non-face-filtered candidate
                     if best["score"] >= _min_score * 0.70:
                         self._finalize_selection(best, topic, _niche)
                         return best
-                    # ── END PATCH ───────────────────────────────────────────────
-                # ── END PATCH ─────────────────────────────────────────────────
 
-        print("⚠️  Weak stock scores -> AI fallback")
+        print("  Weak stock scores -> AI fallback")
         return self._ai_fallback(topic, script, hooks, builder_result,
                                  script_thumbnail_candidates=script_thumbnail_candidates)
 
@@ -344,7 +340,6 @@ class ImagePipeline:
         # ── PATCH: guard — no penalty without videos in the pool ─────────
         if self._media_tracker["video"] == 0:
             return 0.0
-        # ── END PATCH ─────────────────────────────────────────────────────
         total = self._media_tracker["video"] + self._media_tracker["image"]
         if total == 0:
             return 0.0
@@ -374,7 +369,7 @@ class ImagePipeline:
             script_thumbnail_candidates: _Opt[_List[str]] = None,
     ) -> _Opt[_Dict2]:
         if self.ai_used_count >= AI_MAX_USAGE_PER_RUN:
-            print("⚠️  AI limit reached -> returning None")
+            print("  AI limit reached -> returning None")
             return None
 
         domain = (builder_result or {}).get("semantic_profile",
@@ -395,7 +390,6 @@ class ImagePipeline:
             llm_candidates=_llm_candidates or None,
             script_thumbnail_candidates=script_thumbnail_candidates or None,
         )
-        # ── END PATCH ────────────────────────────────────────────────────────────
 
         path = self.ai_generator.generate(topic, caption, domain=domain, draw_text=False)
 

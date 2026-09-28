@@ -28,12 +28,12 @@ class EnhancedThumbnailGenerator:
     async def create_thumbnail(self, topic: str, video_path: str = None, style: str = "medical") -> str:
         """Create CLEAN, clickable thumbnail with minimal text"""
         try:
-            logger.info(f"🎨 Creating clean thumbnail for: {topic}")
+            logger.info(f" Creating clean thumbnail for: {topic}")
 
             # 1. Get background from assets
             background = await self._get_background_image(topic)
             if background is None:
-                logger.error("❌ Failed to get background image")
+                logger.error(" Failed to get background image")
                 return await self._create_emergency_thumbnail(topic)
 
             # 2. Add ONLY essential elements
@@ -46,14 +46,14 @@ class EnhancedThumbnailGenerator:
             success = cv2.imwrite(output_path, thumbnail, [cv2.IMWRITE_JPEG_QUALITY, 95])
             if success and os.path.exists(output_path):
                 file_size = os.path.getsize(output_path)
-                logger.info(f"✅ Clean thumbnail created: {output_path} ({file_size} bytes)")
+                logger.info(f" Clean thumbnail created: {output_path} ({file_size} bytes)")
                 return output_path
             else:
-                logger.error(f"❌ Failed to save thumbnail: {output_path}")
+                logger.error(f" Failed to save thumbnail: {output_path}")
                 return await self._create_emergency_thumbnail(topic)
 
         except Exception as e:
-            logger.error(f"❌ Thumbnail creation failed: {e}")
+            logger.error(f" Thumbnail creation failed: {e}")
             return await self._create_emergency_thumbnail(topic)
 
     def _create_output_path(self, topic: str, video_path: str = None):
@@ -87,11 +87,11 @@ class EnhancedThumbnailGenerator:
             for path in self.asset_base_paths:
                 if path.exists() and path.is_dir():
                     backgrounds_dir = path
-                    logger.info(f"📁 Found backgrounds directory: {backgrounds_dir}")
+                    logger.info(f" Found backgrounds directory: {backgrounds_dir}")
                     break
 
             if not backgrounds_dir:
-                logger.warning("❌ No backgrounds folder found in any location")
+                logger.warning(" No backgrounds folder found in any location")
                 return self._create_gradient_background()
 
             # Get all image files
@@ -101,19 +101,19 @@ class EnhancedThumbnailGenerator:
                 image_files.extend(backgrounds_dir.glob(ext.upper()))
 
             if not image_files:
-                logger.warning(f"📁 No images found in: {backgrounds_dir}")
+                logger.warning(f" No images found in: {backgrounds_dir}")
                 return self._create_gradient_background()
 
-            logger.info(f"🎨 Found {len(image_files)} background images")
+            logger.info(f" Found {len(image_files)} background images")
 
             # Pick random image
             chosen_image = random.choice(image_files)
-            logger.info(f"🎯 Using background: {chosen_image}")
+            logger.info(f" Using background: {chosen_image}")
 
             # Load and process image
             img = cv2.imread(str(chosen_image))
             if img is None:
-                logger.error(f"❌ Failed to load image: {chosen_image}")
+                logger.error(f" Failed to load image: {chosen_image}")
                 return self._create_gradient_background()
 
             # Resize and enhance
@@ -123,7 +123,7 @@ class EnhancedThumbnailGenerator:
             return img
 
         except Exception as e:
-            logger.error(f"💥 Background loading failed: {e}")
+            logger.error(f" Background loading failed: {e}")
             return self._create_gradient_background()
 
     def _create_gradient_background(self) -> np.ndarray:
@@ -163,7 +163,7 @@ class EnhancedThumbnailGenerator:
 
             return img
         except Exception as e:
-            logger.warning(f"⚠️ Image enhancement failed: {e}")
+            logger.warning(f" Image enhancement failed: {e}")
             return img
 
     def _add_clean_design_elements(self, background: np.ndarray, topic: str, style: str) -> np.ndarray:
@@ -268,7 +268,6 @@ class EnhancedThumbnailGenerator:
         cv2.rectangle(overlay, (bg_x1, bg_y1), (bg_x2, bg_y2), (0, 0, 0), -1)
         img = cv2.addWeighted(overlay, 0.6, img, 0.4, 0)
 
-        # Add text
         cv2.putText(img, text, (x, y), font, font_scale, color, thickness)
 
     async def _create_emergency_thumbnail(self, topic: str) -> str:
@@ -287,7 +286,6 @@ class EnhancedThumbnailGenerator:
 
             # Shadow
             cv2.putText(bg, topic, (text_x + 3, text_y + 3), font, 2.5, (0, 0, 0), 8)
-            # Main text
             cv2.putText(bg, topic, (text_x, text_y), font, 2.5, (255, 255, 255), 6)
 
             # Create output
@@ -305,7 +303,7 @@ class EnhancedThumbnailGenerator:
             return output_path
 
         except Exception as e:
-            logger.error(f"💥 Emergency thumbnail failed: {e}")
+            logger.error(f" Emergency thumbnail failed: {e}")
             return None
 
     # Compatibility method for pipeline

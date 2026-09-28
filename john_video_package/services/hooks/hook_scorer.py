@@ -19,7 +19,7 @@ class HookScorer:
         with open(repo_path, "r", encoding="utf-8") as f:
             self.repo = json.load(f)
 
-    # ✅ FIXED
+    #  FIXED
     def penalty_for_repetition(self, hook: str) -> float:
         hook_lower = hook.lower()
         penalty = 0
@@ -33,7 +33,7 @@ class HookScorer:
     def score_hook(self, hook: str) -> float:
         score = 0.0
 
-        # ✅ FIXED CALL
+        #  FIXED CALL
         score -= self.penalty_for_repetition(hook)
 
         hook_upper = hook.upper()
@@ -72,7 +72,7 @@ class HookScorer:
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored
 
-    # ✅ FIXED (add self)
+    #  FIXED (add self)
     def diversify_hooks(self, ranked_hooks: List[Tuple[str, float]]) -> List[Tuple[str, float]]:
         used_patterns = set()
         diversified = []

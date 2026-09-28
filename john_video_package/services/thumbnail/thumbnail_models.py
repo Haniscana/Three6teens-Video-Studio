@@ -1,4 +1,3 @@
-# thumbnail_models.py
 """
 Thumbnail Intelligence — Shared Typed Models
 =============================================
@@ -70,9 +69,7 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-# ============================================================================
 # NEW MODELS — genuine gaps, no existing equivalent
-# ============================================================================
 
 @dataclass
 class SearchPlan:

@@ -60,10 +60,10 @@ class AssetManager:
 
             conn.commit()
             conn.close()
-            logger.info("✅ Asset manager database initialized")
+            logger.info(" Asset manager database initialized")
 
         except Exception as e:
-            logger.warning(f"⚠️ Asset database initialization failed: {e}")
+            logger.warning(f" Asset database initialization failed: {e}")
 
     def get_least_used_assets(self, asset_paths: List[str], count: int) -> List[str]:
         """Get least recently used assets to avoid repetition"""
@@ -104,7 +104,7 @@ class AssetManager:
             return results
 
         except Exception as e:
-            logger.warning(f"⚠️ Asset selection failed, using random: {e}")
+            logger.warning(f" Asset selection failed, using random: {e}")
             return random.sample(asset_paths, min(count, len(asset_paths)))
 
     def record_asset_usage(self, asset_paths: List[str], project_id: str):
@@ -133,7 +133,7 @@ class AssetManager:
             conn.close()
 
         except Exception as e:
-            logger.warning(f"⚠️ Asset usage recording failed: {e}")
+            logger.warning(f" Asset usage recording failed: {e}")
 
 
 class DynamicBackgroundGenerator:
@@ -143,7 +143,7 @@ class DynamicBackgroundGenerator:
         self.width = width
         self.height = height
         self._frame_count = 0
-        logger.info("✅ DynamicBackgroundGenerator initialized")
+        logger.info(" DynamicBackgroundGenerator initialized")
 
     def generate_dynamic_frame(self, scene_type: str, frame_num: int) -> np.ndarray:
         """Public method for compatibility - always works"""
@@ -212,7 +212,7 @@ class DynamicBackgroundGenerator:
             return bg
 
         except Exception as e:
-            logger.error(f"❌ Dynamic scene generation failed: {e}")
+            logger.error(f" Dynamic scene generation failed: {e}")
             return self._create_fallback_frame()
 
     def _add_visual_elements(self, bg: np.ndarray, scene_type: str, frame_num: int):
@@ -276,7 +276,7 @@ class VideoBackgroundProcessor:
     def __init__(self, width: int, height: int):
         self.width = width
         self.height = height
-        logger.info("✅ VideoBackgroundProcessor initialized")
+        logger.info(" VideoBackgroundProcessor initialized")
 
     def extract_video_frames(self, video_path: str, num_frames: int = 10) -> List[np.ndarray]:
         """Extract frames from video file for use as backgrounds"""
@@ -284,14 +284,14 @@ class VideoBackgroundProcessor:
         try:
             cap = cv2.VideoCapture(video_path)
             if not cap.isOpened():
-                logger.warning(f"⚠️ Could not open video: {video_path}")
+                logger.warning(f" Could not open video: {video_path}")
                 return frames
 
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             fps = cap.get(cv2.CAP_PROP_FPS)
 
             if total_frames == 0:
-                logger.warning(f"⚠️ No frames in video: {video_path}")
+                logger.warning(f" No frames in video: {video_path}")
                 return frames
 
             # Calculate frame indices to extract (spread throughout video)
@@ -305,13 +305,13 @@ class VideoBackgroundProcessor:
                     frame = cv2.resize(frame, (self.width, self.height))
                     frames.append(frame)
                 else:
-                    logger.debug(f"⚠️ Could not read frame {frame_idx} from {video_path}")
+                    logger.debug(f" Could not read frame {frame_idx} from {video_path}")
 
             cap.release()
-            logger.info(f"🎥 Extracted {len(frames)} frames from {Path(video_path).name}")
+            logger.info(f" Extracted {len(frames)} frames from {Path(video_path).name}")
 
         except Exception as e:
-            logger.error(f"❌ Video frame extraction failed for {video_path}: {e}")
+            logger.error(f" Video frame extraction failed for {video_path}: {e}")
 
         return frames
 
@@ -332,12 +332,12 @@ class AudioVideoIntegrator:
     """Handles audio integration with video using FFmpeg"""
 
     def __init__(self):
-        logger.info("✅ AudioVideoIntegrator initialized")
+        logger.info(" AudioVideoIntegrator initialized")
 
     async def integrate_audio_with_video(self, video_path: str, audio_path: str, output_path: str) -> str:
         """Integrate audio with video using FFmpeg - GUARANTEED to work"""
         try:
-            logger.info(f"🔊 Integrating audio with video: {audio_path}")
+            logger.info(f" Integrating audio with video: {audio_path}")
 
             # First, verify both files exist
             if not os.path.exists(video_path):
@@ -345,11 +345,10 @@ class AudioVideoIntegrator:
             if not os.path.exists(audio_path):
                 raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
-            # Get video duration
             video_duration = await self._get_video_duration(video_path)
             audio_duration = await self._get_audio_duration(audio_path)
 
-            logger.info(f"⏱️ Video: {video_duration:.2f}s, Audio: {audio_duration:.2f}s")
+            logger.info(f" Video: {video_duration:.2f}s, Audio: {audio_duration:.2f}s")
 
             # Use FFmpeg to merge audio and video
             cmd = [
@@ -365,7 +364,7 @@ class AudioVideoIntegrator:
                 output_path
             ]
 
-            logger.info(f"🎬 Running FFmpeg: {' '.join(cmd)}")
+            logger.info(f" Running FFmpeg: {' '.join(cmd)}")
 
             process = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -377,7 +376,7 @@ class AudioVideoIntegrator:
 
             if process.returncode != 0:
                 error_msg = stderr.decode() if stderr else "Unknown FFmpeg error"
-                logger.error(f"❌ FFmpeg failed: {error_msg}")
+                logger.error(f" FFmpeg failed: {error_msg}")
                 raise Exception(f"Audio integration failed: {error_msg}")
 
             # Verify output file
@@ -388,7 +387,7 @@ class AudioVideoIntegrator:
             if output_size == 0:
                 raise ValueError("Output file is empty")
 
-            logger.info(f"✅ Audio integration successful: {output_path} ({output_size} bytes)")
+            logger.info(f" Audio integration successful: {output_path} ({output_size} bytes)")
 
             # Verify audio track in output
             await self._verify_audio_track(output_path)
@@ -396,7 +395,7 @@ class AudioVideoIntegrator:
             return output_path
 
         except Exception as e:
-            logger.error(f"❌ Audio integration failed: {e}")
+            logger.error(f" Audio integration failed: {e}")
             # Emergency fallback - create video with audio using different method
             return await self._emergency_audio_integration(video_path, audio_path, output_path)
 
@@ -420,13 +419,13 @@ class AudioVideoIntegrator:
             await process.wait()
 
             if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                logger.info("✅ Emergency audio integration successful")
+                logger.info(" Emergency audio integration successful")
                 return output_path
             else:
                 raise Exception("Emergency integration failed")
 
         except Exception as e:
-            logger.error(f"💥 Emergency audio integration failed: {e}")
+            logger.error(f" Emergency audio integration failed: {e}")
             raise Exception(f"All audio integration methods failed: {e}")
 
     async def _get_video_duration(self, video_path: str) -> float:
@@ -446,7 +445,7 @@ class AudioVideoIntegrator:
             if process.returncode == 0:
                 return float(stdout.decode().strip())
         except Exception as e:
-            logger.warning(f"⚠️ Video duration check failed: {e}")
+            logger.warning(f" Video duration check failed: {e}")
         return 0.0
 
     async def _get_audio_duration(self, audio_path: str) -> float:
@@ -466,7 +465,7 @@ class AudioVideoIntegrator:
             if process.returncode == 0:
                 return float(stdout.decode().strip())
         except Exception as e:
-            logger.warning(f"⚠️ Audio duration check failed: {e}")
+            logger.warning(f" Audio duration check failed: {e}")
         return 0.0
 
     async def _verify_audio_track(self, video_path: str):
@@ -487,10 +486,10 @@ class AudioVideoIntegrator:
             if 'audio' not in output:
                 raise Exception("No audio track found in output video")
 
-            logger.info("✅ Audio track verified in output video")
+            logger.info(" Audio track verified in output video")
 
         except Exception as e:
-            logger.error(f"❌ Audio track verification failed: {e}")
+            logger.error(f" Audio track verification failed: {e}")
             raise
 
 
@@ -538,44 +537,44 @@ class EnhancedVideoComposer:
         # Ensure directories exist
         self._ensure_directories()
 
-        logger.info(f"🎬 EnhancedVideoComposer ready: {self.current_topic} ({self.width}x{self.height})")
+        logger.info(f" EnhancedVideoComposer ready: {self.current_topic} ({self.width}x{self.height})")
 
     def _validate_config(self):
         """Validate configuration parameters"""
         if not isinstance(self.config, dict):
             self.config = {}
-            logger.warning("⚠️ Invalid config provided, using defaults")
+            logger.warning(" Invalid config provided, using defaults")
 
         # Validate critical parameters
         if self.config.get("width", 1920) < 640 or self.config.get("height", 1080) < 480:
-            logger.warning("⚠️ Resolution too small, using defaults")
+            logger.warning(" Resolution too small, using defaults")
             self.config["width"] = 1920
             self.config["height"] = 1080
 
     def _initialize_core_systems(self):
         """Initialize all core systems with comprehensive error handling"""
-        logger.info("🔧 Initializing core systems...")
+        logger.info(" Initializing core systems...")
 
         # Dynamic background generator - ALWAYS available
         try:
             self.dynamic_bg_generator = DynamicBackgroundGenerator(self.width, self.height)
-            logger.info("✅ Dynamic background system ready")
+            logger.info(" Dynamic background system ready")
         except Exception as e:
-            logger.error(f"❌ Dynamic background failed: {e}")
+            logger.error(f" Dynamic background failed: {e}")
             # Ultimate fallback - create basic generator
             self.dynamic_bg_generator = DynamicBackgroundGenerator(self.width, self.height)
 
         # Video background processor
         try:
             self.video_processor = VideoBackgroundProcessor(self.width, self.height)
-            logger.info("✅ Video background processor ready")
+            logger.info(" Video background processor ready")
         except Exception as e:
-            logger.error(f"❌ Video processor failed: {e}")
+            logger.error(f" Video processor failed: {e}")
             self.video_processor = VideoBackgroundProcessor(self.width, self.height)
 
         # Determine scene type
         self.current_scene_type = self._determine_scene_type(self.current_topic)
-        logger.info(f"🎭 Scene type: {self.current_scene_type}")
+        logger.info(f" Scene type: {self.current_scene_type}")
 
     def _determine_scene_type(self, topic: str) -> str:
         """Determine scene type with comprehensive topic analysis"""
@@ -617,7 +616,7 @@ class EnhancedVideoComposer:
             try:
                 Path(directory).mkdir(parents=True, exist_ok=True)
             except Exception as e:
-                logger.warning(f"⚠️ Could not create directory {directory}: {e}")
+                logger.warning(f" Could not create directory {directory}: {e}")
 
     def create_video(self, audio_path: str, output_path: str, subtitles: List[Dict] = None) -> Dict[str, Any]:
         """
@@ -625,7 +624,7 @@ class EnhancedVideoComposer:
         This is the method that should be called from the orchestrator
         """
         try:
-            logger.info(f"🎬 Starting video creation: {output_path}")
+            logger.info(f" Starting video creation: {output_path}")
 
             # Run the async composition
             result_path = asyncio.run(self.compose_video(audio_path, output_path, subtitles))
@@ -638,7 +637,7 @@ class EnhancedVideoComposer:
             }
 
         except Exception as e:
-            logger.error(f"❌ Video creation failed: {e}")
+            logger.error(f" Video creation failed: {e}")
             return {
                 "success": False,
                 "error": str(e),
@@ -650,7 +649,7 @@ class EnhancedVideoComposer:
         MAIN VIDEO COMPOSITION METHOD WITH GUARANTEED AUDIO INTEGRATION
         """
         start_time = time.time()
-        logger.info(f"🎬 Starting video composition with audio: {output_path}")
+        logger.info(f" Starting video composition with audio: {output_path}")
 
         try:
             # Phase 1: Preparation and validation
@@ -674,12 +673,12 @@ class EnhancedVideoComposer:
             await self._validate_final_output(final_video_path)
 
             total_time = time.time() - start_time
-            logger.info(f"✅ Video composition completed in {total_time:.1f}s: {final_video_path}")
+            logger.info(f" Video composition completed in {total_time:.1f}s: {final_video_path}")
 
             return final_video_path
 
         except Exception as e:
-            logger.error(f"💥 Video composition failed: {e}")
+            logger.error(f" Video composition failed: {e}")
             # Emergency recovery with audio
             return await self._emergency_recovery_with_audio(audio_path, output_path, str(e))
 
@@ -699,7 +698,7 @@ class EnhancedVideoComposer:
             raise Exception(f"Failed to initialize video writer for {temp_video_path}")
 
         try:
-            logger.info("🖼️ Creating video frames (temporary file)...")
+            logger.info(" Creating video frames (temporary file)...")
             frames_written = 0
             last_log_time = time.time()
 
@@ -717,10 +716,10 @@ class EnhancedVideoComposer:
                 current_time_actual = time.time()
                 if current_time_actual - last_log_time >= 5.0:
                     progress = (frame_num / total_frames) * 100
-                    logger.info(f"📊 Frame progress: {progress:.1f}%")
+                    logger.info(f" Frame progress: {progress:.1f}%")
                     last_log_time = current_time_actual
 
-            logger.info(f"✅ Temporary video created: {frames_written}/{total_frames} frames")
+            logger.info(f" Temporary video created: {frames_written}/{total_frames} frames")
             return str(temp_video_path)
 
         finally:
@@ -728,7 +727,7 @@ class EnhancedVideoComposer:
 
     async def _prepare_backgrounds_with_priority(self, duration: float):
         """Prepare backgrounds with priority: Videos > Images > Dynamic"""
-        logger.info("🔄 Preparing backgrounds with asset priority...")
+        logger.info(" Preparing backgrounds with asset priority...")
 
         # Step 1: Load video backgrounds (highest priority)
         await self._load_video_backgrounds()
@@ -738,15 +737,15 @@ class EnhancedVideoComposer:
 
         # Step 3: Create sequence based on available assets
         if self._video_backgrounds_cache:
-            logger.info("🎥 Using video backgrounds (priority 1)")
+            logger.info(" Using video backgrounds (priority 1)")
             self.background_mode = BackgroundMode.ASSET_IMAGES.value
             self._hybrid_sequence = self._create_asset_sequence(duration, self._video_backgrounds_cache)
         elif self._image_backgrounds_cache:
-            logger.info("🖼️ Using image backgrounds (priority 2)")
+            logger.info(" Using image backgrounds (priority 2)")
             self.background_mode = BackgroundMode.ASSET_IMAGES.value
             self._hybrid_sequence = self._create_asset_sequence(duration, self._image_backgrounds_cache)
         else:
-            logger.info("🌀 Using dynamic backgrounds (priority 3)")
+            logger.info(" Using dynamic backgrounds (priority 3)")
             self.background_mode = BackgroundMode.DYNAMIC.value
             self._hybrid_sequence = self._create_dynamic_sequence(duration)
 
@@ -754,20 +753,20 @@ class EnhancedVideoComposer:
         """Load and process video backgrounds"""
         video_dir = Path("assets/video_backgrounds")
         if not video_dir.exists():
-            logger.info("📭 No video backgrounds directory found")
+            logger.info(" No video backgrounds directory found")
             return
 
         video_files = list(video_dir.glob("*.mp4")) + list(video_dir.glob("*.avi")) + list(video_dir.glob("*.mov"))
 
         if not video_files:
-            logger.info("📭 No video background files found")
+            logger.info(" No video background files found")
             return
 
         # Get least used videos to avoid repetition
         video_paths = [str(video) for video in video_files]
         selected_videos = self.asset_manager.get_least_used_assets(video_paths, min(3, len(video_paths)))
 
-        logger.info(f"🎥 Processing {len(selected_videos)} video backgrounds...")
+        logger.info(f" Processing {len(selected_videos)} video backgrounds...")
 
         for video_path in selected_videos:
             try:
@@ -776,15 +775,15 @@ class EnhancedVideoComposer:
                 self._video_backgrounds_cache.extend(frames)
                 self._used_assets_in_session.add(video_path)
             except Exception as e:
-                logger.warning(f"⚠️ Failed to process video {video_path}: {e}")
+                logger.warning(f" Failed to process video {video_path}: {e}")
 
-        logger.info(f"✅ Loaded {len(self._video_backgrounds_cache)} video background frames")
+        logger.info(f" Loaded {len(self._video_backgrounds_cache)} video background frames")
 
     async def _load_image_backgrounds(self):
         """Load image backgrounds with non-repeating logic"""
         image_dir = Path("assets/backgrounds")
         if not image_dir.exists():
-            logger.info("📭 No image backgrounds directory found")
+            logger.info(" No image backgrounds directory found")
             return
 
         extensions = ['*.jpg', '*.jpeg', '*.png', '*.bmp', '*.webp']
@@ -794,14 +793,14 @@ class EnhancedVideoComposer:
             image_files.extend(image_dir.glob(ext.upper()))
 
         if not image_files:
-            logger.info("📭 No image background files found")
+            logger.info(" No image background files found")
             return
 
         # Get least used images to avoid repetition
         image_paths = [str(img) for img in image_files]
         selected_images = self.asset_manager.get_least_used_assets(image_paths, self.max_backgrounds)
 
-        logger.info(f"🖼️ Loading {len(selected_images)} image backgrounds...")
+        logger.info(f" Loading {len(selected_images)} image backgrounds...")
 
         for img_path in selected_images:
             try:
@@ -811,9 +810,9 @@ class EnhancedVideoComposer:
                     self._image_backgrounds_cache.append(img)
                     self._used_assets_in_session.add(img_path)
             except Exception as e:
-                logger.warning(f"⚠️ Failed to load image {img_path}: {e}")
+                logger.warning(f" Failed to load image {img_path}: {e}")
 
-        logger.info(f"✅ Loaded {len(self._image_backgrounds_cache)} image backgrounds")
+        logger.info(f" Loaded {len(self._image_backgrounds_cache)} image backgrounds")
 
     def _create_asset_sequence(self, duration: float, assets: List[np.ndarray]) -> List[Dict[str, Any]]:
         """Create sequence using available assets"""
@@ -840,7 +839,7 @@ class EnhancedVideoComposer:
                 })
                 current_time += seg_duration
 
-        logger.info(f"🔄 Asset sequence: {len(sequence)} segments over {current_time:.1f}s")
+        logger.info(f" Asset sequence: {len(sequence)} segments over {current_time:.1f}s")
         return sequence
 
     def _create_dynamic_sequence(self, duration: float) -> List[Dict[str, Any]]:
@@ -859,7 +858,7 @@ class EnhancedVideoComposer:
             })
             current_time += seg_duration
 
-        logger.info(f"🌀 Dynamic sequence: {len(sequence)} segments")
+        logger.info(f" Dynamic sequence: {len(sequence)} segments")
         return sequence
 
     def _get_scene_for_time(self, current_time: float) -> str:
@@ -875,7 +874,7 @@ class EnhancedVideoComposer:
                 list(self._used_assets_in_session),
                 self.current_project_id
             )
-            logger.info(f"📝 Recorded {len(self._used_assets_in_session)} assets used in session")
+            logger.info(f" Recorded {len(self._used_assets_in_session)} assets used in session")
 
     async def _validate_inputs(self, audio_path: str, output_path: str):
         """Validate all input parameters"""
@@ -885,7 +884,6 @@ class EnhancedVideoComposer:
         if not output_path:
             raise ValueError("Output path is required")
 
-        # Ensure output directory exists
         output_dir = Path(output_path).parent
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -896,11 +894,11 @@ class EnhancedVideoComposer:
             duration = len(audio) / 1000.0
             total_frames = int(math.ceil(duration * self.fps))
 
-            logger.info(f"🔊 Audio analysis: {duration:.2f}s, {total_frames} frames")
+            logger.info(f" Audio analysis: {duration:.2f}s, {total_frames} frames")
             return duration, total_frames
 
         except Exception as e:
-            logger.error(f"❌ Audio analysis failed: {e}")
+            logger.error(f" Audio analysis failed: {e}")
             # Return safe defaults
             return 30.0, 30 * self.fps
 
@@ -925,7 +923,7 @@ class EnhancedVideoComposer:
                 return background
 
         except Exception as e:
-            logger.error(f"❌ Frame {frame_num} generation failed: {e}")
+            logger.error(f" Frame {frame_num} generation failed: {e}")
             return self._create_emergency_background()
 
     def _get_background_from_sequence(self, frame_num: int, current_time: float) -> np.ndarray:
@@ -988,7 +986,6 @@ class EnhancedVideoComposer:
             text_color = (255, 255, 255)
             outline_color = (0, 0, 0)
 
-            # Calculate text size and position
             text_size = cv2.getTextSize(text, font, font_scale, thickness)[0]
             text_x = (self.width - text_size[0]) // 2
             text_y = self.height - 120  # Position from bottom
@@ -1021,7 +1018,7 @@ class EnhancedVideoComposer:
             )
 
         except Exception as e:
-            logger.warning(f"⚠️ Subtitle rendering failed: {e}")
+            logger.warning(f" Subtitle rendering failed: {e}")
 
         return frame
 
@@ -1071,16 +1068,16 @@ class EnhancedVideoComposer:
         # Verify audio track exists
         await self.audio_integrator._verify_audio_track(output_path)
 
-        logger.info(f"📁 Final output validation: {file_size} bytes with audio")
+        logger.info(f" Final output validation: {file_size} bytes with audio")
 
     def _cleanup_temp_files(self, temp_video_path: str):
         """Clean up temporary files"""
         try:
             if os.path.exists(temp_video_path):
                 os.remove(temp_video_path)
-                logger.info(f"🧹 Cleaned up temporary file: {temp_video_path}")
+                logger.info(f" Cleaned up temporary file: {temp_video_path}")
         except Exception as e:
-            logger.warning(f"⚠️ Temporary file cleanup failed: {e}")
+            logger.warning(f" Temporary file cleanup failed: {e}")
 
     async def _emergency_recovery_with_audio(self, audio_path: str, output_path: str, error_msg: str) -> str:
         """Emergency recovery that creates video with audio using FFmpeg directly"""
@@ -1103,18 +1100,18 @@ class EnhancedVideoComposer:
                 output_path
             ]
 
-            logger.info("🎬 Creating emergency video with audio using FFmpeg")
+            logger.info(" Creating emergency video with audio using FFmpeg")
             process = await asyncio.create_subprocess_exec(*cmd)
             await process.wait()
 
             if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                logger.info("✅ Emergency recovery with audio successful")
+                logger.info(" Emergency recovery with audio successful")
                 return output_path
             else:
                 raise Exception("Emergency recovery failed")
 
         except Exception as e:
-            logger.error(f"💥 Emergency recovery with audio failed: {e}")
+            logger.error(f" Emergency recovery with audio failed: {e}")
             raise Exception(f"All video creation methods failed: {error_msg}")
 
 

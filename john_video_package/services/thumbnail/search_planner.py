@@ -1,4 +1,3 @@
-# search_planner.py
 """
 Search Planner — Thin Orchestration Layer
 ============================================

@@ -13,9 +13,7 @@ Rules
 
 from typing import List
 
-# ---------------------------------------------------------------------------
 # Base visual templates per category
-# ---------------------------------------------------------------------------
 
 _VISUAL_TEMPLATES = {
     "spiritual": [

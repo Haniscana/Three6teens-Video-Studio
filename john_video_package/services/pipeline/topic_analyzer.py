@@ -227,7 +227,7 @@ class TopicAnalyzer:
             'was', 'were', 'been', 'being', 'have', 'has', 'had', 'do', 'does'
         }
 
-        logger.info("✅ TopicAnalyzer initialized with medical precision mode")
+        logger.info(" TopicAnalyzer initialized with medical precision mode")
 
     def _load_custom_categories(self, config_path: str = None) -> Dict:
         """Load custom topic categories from JSON config"""
@@ -241,12 +241,12 @@ class TopicAnalyzer:
             if config_path.exists():
                 with open(config_path, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                    logger.info(f"✅ Loaded custom topic categories from {config_path}")
+                    logger.info(f" Loaded custom topic categories from {config_path}")
                     return data.get('topic_categories', {})
             else:
                 logger.debug(f"No custom config found at {config_path}")
         except Exception as e:
-            logger.warning(f"⚠️ Failed to load custom categories: {e}")
+            logger.warning(f" Failed to load custom categories: {e}")
 
         return {}
 
@@ -272,7 +272,7 @@ class TopicAnalyzer:
         for category_name, config in self.custom_categories.items():
             keywords = config.get('keywords', [])
             if any(kw.lower() in combined_text for kw in keywords):
-                logger.info(f"🎯 Matched custom category: {category_name}")
+                logger.info(f" Matched custom category: {category_name}")
                 return {
                     'category': category_name,
                     'confidence': 0.95,
@@ -328,7 +328,7 @@ class TopicAnalyzer:
             medical_term_count = sum(1 for kw in self.medical_keywords if kw in combined_text)
             if medical_term_count >= 3:
                 confidence = min(1.0, confidence + 0.2)
-                logger.info(f"🏥 Medical content detected: {medical_term_count} medical terms")
+                logger.info(f" Medical content detected: {medical_term_count} medical terms")
 
         result = {
             'category': best_category,
@@ -341,7 +341,7 @@ class TopicAnalyzer:
             'precision_mode': category_config.get('precision_mode', False)
         }
 
-        logger.info(f"📊 Topic analysis: {best_category} (confidence: {confidence:.2f})")
+        logger.info(f" Topic analysis: {best_category} (confidence: {confidence:.2f})")
         return result
 
     def _extract_keywords(self, text: str) -> List[str]:
@@ -353,7 +353,6 @@ class TopicAnalyzer:
         # Filter stopwords and short words
         keywords = [w for w in words if w not in self.stopwords and len(w) > 3]
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_keywords = []
         for kw in keywords:
@@ -420,7 +419,6 @@ class TopicAnalyzer:
         if not query_parts:
             query_parts = [topic]
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_parts = []
         for part in query_parts:
@@ -429,7 +427,7 @@ class TopicAnalyzer:
                 unique_parts.append(part)
 
         query = ' '.join(unique_parts[:4])
-        logger.info(f"🔍 Built query for '{category}' topic: '{query}'")
+        logger.info(f" Built query for '{category}' topic: '{query}'")
 
         return query
 

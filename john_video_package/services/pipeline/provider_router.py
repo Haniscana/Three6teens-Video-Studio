@@ -21,11 +21,9 @@ from .query_synthesizer import SearchPlan, SearchStrategy
 
 __all__ = ["ProviderCapability", "ProviderRequest", "ProviderRequestCollection", "ProviderRouter"]
 
-# ---------------------------------------------------------------------------
 # Capability declarations — the ONLY place provider knowledge lives.
 # Adding a provider = one entry here + one adapter (adapter built later,
 # in the retrieval-execution phase, not in this router).
-# ---------------------------------------------------------------------------
 
 @dataclass
 class ProviderCapability:

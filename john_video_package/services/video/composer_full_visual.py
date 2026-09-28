@@ -46,12 +46,10 @@ class VideoComposer:
         try:
             return await self._compose_full_video(audio_file, subtitle_file, output_file, duration)
         except Exception as e:
-            logger.error("💥 Video creation failed: %s", e)
+            logger.error(" Video creation failed: %s", e)
             return await self._create_emergency_video_fallback(audio_file, output_file, duration)
 
-    # -------------------------
     # Background and emergency
-    # -------------------------
     async def _load_asset_backgrounds(self, width, height, count):
         images = []
         assets_dir = Path("assets/backgrounds")
@@ -65,7 +63,7 @@ class VideoComposer:
                 elif img.shape[2] == 4: img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
                 images.append(self._resize_image(img, width, height))
             except Exception as e:
-                logger.warning("⚠️ Failed to load %s: %s", img_path, e)
+                logger.warning(" Failed to load %s: %s", img_path, e)
         return images
 
     def _create_emergency_backgrounds(self):
@@ -84,9 +82,7 @@ class VideoComposer:
             bg_list.append(bg)
         return bg_list
 
-    # -------------------------
     # Video composition
-    # -------------------------
     async def _compose_full_video(self, audio_file, subtitle_file, output_file, duration):
         temp_video = output_file.replace(".mp4", "_temp.mp4")
         writer = cv2.VideoWriter(temp_video, cv2.VideoWriter_fourcc(*'mp4v'), self.fps, (self.width, self.height))
@@ -113,9 +109,7 @@ class VideoComposer:
         except: pass
         return output_file
 
-    # -------------------------
     # Overlay: particles + avatar
-    # -------------------------
     def _generate_overlay(self, frame_num, num_particles=25):
         overlay = np.zeros((self.height, self.width, 3), dtype=np.uint8)
         for i in range(num_particles):
@@ -148,9 +142,7 @@ class VideoComposer:
         overlay = cv2.addWeighted(overlay, glow_alpha, overlay, 0, 0)
         return overlay
 
-    # -------------------------
     # Utilities: subtitles, audio, progress, watermark
-    # -------------------------
     async def _parse_subtitles(self, subtitle_file):
         subs = []
         try:
@@ -166,7 +158,7 @@ class VideoComposer:
                 subs.append((self._parse_time_string(start_s.strip()), self._parse_time_string(end_s.strip()),
                              ' '.join(text_lines).strip()))
         except Exception as e:
-            logger.warning("⚠️ subtitle parse failed: %s", e)
+            logger.warning(" subtitle parse failed: %s", e)
         return subs
 
     def _get_current_subtitle(self, subs, t):
@@ -259,22 +251,20 @@ class VideoComposer:
         frame = cv2.addWeighted(frame,1-alpha,overlay,alpha,0)
         return frame
 
-# -------------------------
 # Standalone runner
-# -------------------------
 async def main():
     input_dir = Path("input")
     audio_file = next(input_dir.glob("*.mp3"), None)
     subtitle_file = next(input_dir.glob("*.srt"), None)
 
     if not audio_file or not subtitle_file:
-        logger.error("❌ Place one .mp3 audio file and one .srt subtitle file in 'input/' folder")
+        logger.error(" Place one .mp3 audio file and one .srt subtitle file in 'input/' folder")
         return
 
     output_file = Path("output/final_video.mp4")
     composer = VideoComposer()
     final_video = await composer.create_video(str(audio_file), str(subtitle_file), str(output_file))
-    logger.info("✅ Video created at: %s", final_video)
+    logger.info(" Video created at: %s", final_video)
 
 
 if __name__=="__main__":

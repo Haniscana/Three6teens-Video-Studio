@@ -1,4 +1,3 @@
-# thumbnail_diversity_engine.py
 """
 Thumbnail Diversity Engine — Thin Orchestration Layer
 ========================================================

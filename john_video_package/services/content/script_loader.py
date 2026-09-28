@@ -49,7 +49,7 @@ class ScriptLoader:
         if not script_content:
             script_content = self._generate_fallback_script(topic, duration, style)
             source = "fallback_generated"
-            logger.warning(f"⚠️ No script found for '{topic}', using fallback")
+            logger.warning(f" No script found for '{topic}', using fallback")
 
         return {
             "content": script_content,
@@ -69,12 +69,12 @@ class ScriptLoader:
                 try:
                     with open(file_path, 'r', encoding=encoding) as f:
                         content = f.read().strip()
-                    logger.info(f"✅ Loaded script: {Path(file_path).name}")
+                    logger.info(f" Loaded script: {Path(file_path).name}")
                     return content
                 except UnicodeDecodeError:
                     continue
         except Exception as e:
-            logger.error(f"❌ Failed to load {file_path}: {e}")
+            logger.error(f" Failed to load {file_path}: {e}")
 
         return None
 

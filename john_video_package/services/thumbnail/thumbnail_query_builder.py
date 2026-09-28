@@ -6,9 +6,7 @@ import re
 from typing import Dict, List, Optional, Tuple
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # DOMAIN TAXONOMY
-# ═══════════════════════════════════════════════════════════════════════════
 
 # Each domain entry:
 #   keywords      — used for detection (corpus scan)
@@ -297,9 +295,7 @@ _DOMAIN_PROFILES: Dict[str, Dict] = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # EMOTION DETECTION LEXICON
-# ═══════════════════════════════════════════════════════════════════════════
 
 _EMOTION_TRIGGERS: Dict[str, List[str]] = {
     "fear": [
@@ -363,10 +359,8 @@ _ANTI_PATTERNS = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # VISUAL CONCEPT MAPPER
 # Maps abstract concepts → concrete visual scenes
-# ═══════════════════════════════════════════════════════════════════════════
 
 _VISUAL_METAPHOR_MAP: Dict[str, List[str]] = {
     # Health abstracts
@@ -429,12 +423,9 @@ except ImportError:
 
 if _merge_vmm is not None:
     _VISUAL_METAPHOR_MAP = _merge_vmm(_VISUAL_METAPHOR_MAP)
-# ── END PATCH ────────────────────────────────────────────────────────────
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # NLP HELPERS  (zero external deps)
-# ═══════════════════════════════════════════════════════════════════════════
 
 def _clean(text: str) -> str:
     return re.sub(r"[^\w\s]", " ", text.lower())
@@ -482,7 +473,6 @@ def _extract_key_nouns(text: str, exclude: Optional[List[str]] = None) -> List[s
         and w not in exclude_set
         and not w.isdigit()
     ]
-    # Deduplicate while preserving order
     seen: set = set()
     unique = []
     for w in candidates:
@@ -530,9 +520,7 @@ def _find_visual_metaphors(corpus: str) -> List[str]:
     return found
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # QUERY GENERATORS  (one per query type)
-# ═══════════════════════════════════════════════════════════════════════════
 
 def _gen_emotional_human_queries(
     domain: str,
@@ -810,9 +798,7 @@ def _gen_minimal_composition_queries(
     return queries
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # SEARCH INTENT CLASSIFIER
-# ═══════════════════════════════════════════════════════════════════════════
 
 def _classify_search_intent(emotions: Dict[str, float], domain: str) -> str:
     """
@@ -839,9 +825,7 @@ def _classify_search_intent(emotions: Dict[str, float], domain: str) -> str:
     return "general_high_ctr"
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # POST-PROCESSING
-# ═══════════════════════════════════════════════════════════════════════════
 
 def _deduplicate_queries(queries: List[str]) -> List[str]:
     """
@@ -928,10 +912,7 @@ def build_domain_aware_query(base_query: str, domain: str,
         combined = " ".join(tokens[:8])
     return combined
 
-# ── END PATCH ────────────────────────────────────────────────────────────────
-# ═══════════════════════════════════════════════════════════════════════════
 # MAIN CLASS
-# ═══════════════════════════════════════════════════════════════════════════
 
 class ThumbnailQueryBuilder:
     """
@@ -1030,7 +1011,6 @@ class ThumbnailQueryBuilder:
             _tc = _classify_topic(topic, script or "", [])
             domain = _tc["domain"]
             subdomain = _tc.get("subdomain")
-        # ── END PATCH ────────────────────────────────────────────────────────
         # ── END FIX ──────────────────────────────────────────────────────────
         # ── 3. Emotion extraction ────────────────────────────────────────────
         emotions = _detect_emotions(corpus)
@@ -1118,7 +1098,6 @@ class ThumbnailQueryBuilder:
                 corpus=corpus,
                 known_subdomain=subdomain,
             )
-        # ── END PATCH ────────────────────────────────────────────────────────
 
         # Add visual concepts to primary if they contain human subjects
         for vc in visual_concepts:
@@ -1165,13 +1144,10 @@ class ThumbnailQueryBuilder:
             "face_weight":       _sem_meta.get("face_weight", 0.30),
             "subject_kind":      _vp["kind"],
             "allow_faces":       _vp["kind"] != "object",
-            # ── END PATCH ────────────────────────────────────────────────────────
         }
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # EXAMPLE OUTPUTS  (§12 of requirements)
-# ═══════════════════════════════════════════════════════════════════════════
 
 _EXAMPLES = {
     "health": {
@@ -1223,9 +1199,7 @@ _EXAMPLES = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # SMOKE TEST / DEMO  (python thumbnail_query_builder.py)
-# ═══════════════════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
     import json

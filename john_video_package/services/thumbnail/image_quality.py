@@ -1,4 +1,3 @@
-# image_quality.py
 """
 CPU-only image quality + composition measurements (OpenCV + geometry, no ML).
 

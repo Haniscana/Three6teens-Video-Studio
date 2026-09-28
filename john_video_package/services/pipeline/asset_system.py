@@ -32,9 +32,7 @@ from urllib.parse import urlparse
 import aiofiles
 import aiohttp
 
-# ---------------------------------------------------------------------------
 # Logging
-# ---------------------------------------------------------------------------
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
@@ -42,9 +40,7 @@ logging.basicConfig(
 logger = logging.getLogger("asset_system")
 
 
-# ---------------------------------------------------------------------------
 # Constants & Configuration
-# ---------------------------------------------------------------------------
 DOWNLOAD_DIR = Path(os.getenv("ASSET_DOWNLOAD_DIR", "./assets"))
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -92,9 +88,7 @@ NICHE_SEEDS: dict[str, list[str]] = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Shared Data Structures
-# ---------------------------------------------------------------------------
 class MediaType(str, Enum):
     VIDEO = "video"
     IMAGE = "image"
@@ -141,9 +135,7 @@ class BestAsset:
         }
 
 
-# ---------------------------------------------------------------------------
 # 1. QueryBuilder
-# ---------------------------------------------------------------------------
 class QueryBuilder:
     """
     Generates 3 query levels (build → refine → simplify) for any niche.
@@ -172,7 +164,6 @@ class QueryBuilder:
         text = unicodedata.normalize("NFKD", text.lower())
         tokens = re.findall(r"[a-z]{3,}", text)
         keywords = [t for t in tokens if t not in self._STOP_WORDS]
-        # Deduplicate while preserving order
         seen: set[str] = set()
         unique: list[str] = []
         for kw in keywords:
@@ -194,7 +185,7 @@ class QueryBuilder:
         # Fallback: use topic words directly
         return topic_lower.split()[:2]
 
-    # ---- Public API --------------------------------------------------------
+    # Public API
 
     def build(self, scene: str, topic: str, index: int = 0) -> str:
         """
@@ -271,9 +262,7 @@ class QueryBuilder:
         return "generic"
 
 
-# ---------------------------------------------------------------------------
 # 2. AssetFetcher
-# ---------------------------------------------------------------------------
 class AssetFetcher:
     """
     Async fetcher for Pexels, Pixabay, and Unsplash.
@@ -283,7 +272,7 @@ class AssetFetcher:
     def __init__(self, session: aiohttp.ClientSession):
         self._session = session
 
-    # ---- Helpers -----------------------------------------------------------
+    # Helpers
 
     def _url_to_filename(self, url: str, ext: str = "") -> str:
         digest = hashlib.sha1(url.encode()).hexdigest()[:12]
@@ -317,7 +306,7 @@ class AssetFetcher:
             dest.unlink(missing_ok=True)
             return False
 
-    # ---- Pexels ------------------------------------------------------------
+    # Pexels
 
     async def _fetch_pexels_videos(self, query: str) -> list[RawAsset]:
         if not PEXELS_API_KEY:
@@ -417,7 +406,7 @@ class AssetFetcher:
                 logger.warning("Pexels image parse error: %s", exc)
         return assets
 
-    # ---- Pixabay -----------------------------------------------------------
+    # Pixabay
 
     async def _fetch_pixabay_videos(self, query: str) -> list[RawAsset]:
         if not PIXABAY_API_KEY:
@@ -517,7 +506,7 @@ class AssetFetcher:
                 logger.warning("Pixabay image parse error: %s", exc)
         return assets
 
-    # ---- Unsplash ----------------------------------------------------------
+    # Unsplash
 
     async def _fetch_unsplash_images(self, query: str) -> list[RawAsset]:
         if not UNSPLASH_KEY:
@@ -568,7 +557,7 @@ class AssetFetcher:
                 logger.warning("Unsplash image parse error: %s", exc)
         return assets
 
-    # ---- Public API --------------------------------------------------------
+    # Public API
 
     async def fetch_all(self, query: str,
                         media_type: MediaType = MediaType.VIDEO) -> list[RawAsset]:
@@ -601,9 +590,7 @@ class AssetFetcher:
         return combined
 
 
-# ---------------------------------------------------------------------------
 # 3. AssetFilter  (HARD FILTER — no scoring, binary accept/reject)
-# ---------------------------------------------------------------------------
 class AssetFilter:
     """
     Rejects assets that are fundamentally unsuitable BEFORE scoring.
@@ -615,7 +602,7 @@ class AssetFilter:
             t.lower() for t in re.findall(r"[a-z]+", topic.lower())
         }
 
-    # ---- Individual checks -------------------------------------------------
+    # Individual checks
 
     def _check_download(self, asset: RawAsset) -> Optional[str]:
         if not asset.download_ok or not asset.local_path:
@@ -680,7 +667,7 @@ class AssetFilter:
             return "topic_mismatch"
         return None
 
-    # ---- Public API --------------------------------------------------------
+    # Public API
 
     def apply(self, assets: list[RawAsset]) -> list[RawAsset]:
         """
@@ -718,9 +705,7 @@ class AssetFilter:
         return passed
 
 
-# ---------------------------------------------------------------------------
 # 4. AssetScorer
-# ---------------------------------------------------------------------------
 class AssetScorer:
     """
     Multi-dimensional scorer. Returns structured score with breakdown.
@@ -837,9 +822,7 @@ class AssetScorer:
         return scored
 
 
-# ---------------------------------------------------------------------------
 # 5. AssetManager  (Main Entry Point)
-# ---------------------------------------------------------------------------
 class AssetManager:
     """
     Orchestrates QueryBuilder → AssetFetcher → AssetFilter → AssetScorer.
@@ -860,7 +843,7 @@ class AssetManager:
         self._qb          = QueryBuilder()
         self._used: dict[str, int] = {}    # asset_id → use_count
 
-    # ---- Session lifecycle -------------------------------------------------
+    # Session lifecycle
 
     async def _ensure_session(self) -> None:
         if self._session is None or self._session.closed:
@@ -870,7 +853,7 @@ class AssetManager:
         if self._own_session and self._session and not self._session.closed:
             await self._session.close()
 
-    # ---- Context manager support -------------------------------------------
+    # Context manager support
 
     async def __aenter__(self) -> "AssetManager":
         await self._ensure_session()
@@ -879,7 +862,7 @@ class AssetManager:
     async def __aexit__(self, *_) -> None:
         await self.close()
 
-    # ---- Internal helpers --------------------------------------------------
+    # Internal helpers
 
     def _record_use(self, asset_id: str) -> None:
         self._used[asset_id] = self._used.get(asset_id, 0) + 1
@@ -956,7 +939,7 @@ class AssetManager:
         self._record_use(best_scored.raw.asset_id)
         return ba
 
-    # ---- Public API --------------------------------------------------------
+    # Public API
 
     async def get_best_asset(
         self,
@@ -1017,9 +1000,7 @@ class AssetManager:
         return None
 
 
-# ---------------------------------------------------------------------------
 # Convenience factory (for callers that don't manage sessions themselves)
-# ---------------------------------------------------------------------------
 async def get_asset(
     scene:      str,
     topic:      str,
@@ -1037,9 +1018,7 @@ async def get_asset(
                                             index=index)
 
 
-# ---------------------------------------------------------------------------
 # CLI smoke-test
-# ---------------------------------------------------------------------------
 if __name__ == "__main__":
     import argparse
     import pprint
@@ -1063,9 +1042,9 @@ if __name__ == "__main__":
             index=args.index,
         )
         if result:
-            print("\n✅  Best asset found:")
+            print("\n  Best asset found:")
             pprint.pprint(result)
         else:
-            print("\n❌  No asset found after all attempts.")
+            print("\n  No asset found after all attempts.")
 
     asyncio.run(main())

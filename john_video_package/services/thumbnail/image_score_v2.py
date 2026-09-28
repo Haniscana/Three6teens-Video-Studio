@@ -1,4 +1,3 @@
-# image_score_v2.py
 """
 Phase-1 composite image scorer for thumbnail selection.
 

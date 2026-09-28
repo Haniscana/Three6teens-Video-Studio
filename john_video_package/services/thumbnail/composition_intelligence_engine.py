@@ -1,4 +1,3 @@
-# composition_intelligence_engine.py
 """
 Composition Intelligence Engine — Pre-Render Decision Layer
 =============================================================
@@ -177,7 +176,7 @@ class CompositionIntelligenceEngine:
             f"source={source}, confidence={confidence:.2f}"
         )
 
-        logger.info("🎨 CompositionPlan: %s", reasoning)
+        logger.info(" CompositionPlan: %s", reasoning)
 
         return CompositionPlan(
             hero_region=hero_region,

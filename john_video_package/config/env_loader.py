@@ -31,12 +31,10 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# ──────────────────────────────────────────────────────────────────────────
 # Cache — ensures the search + load only ever happens once per process.
 # _ENV_LOADED_PATH holds the path that was loaded (or None if no .env was
 # found), and _ENV_SEARCH_DONE distinguishes "not run yet" from "ran, and
 # nothing was found".
-# ──────────────────────────────────────────────────────────────────────────
 
 _ENV_SEARCH_DONE = False
 _ENV_LOADED_PATH: Optional[str] = None

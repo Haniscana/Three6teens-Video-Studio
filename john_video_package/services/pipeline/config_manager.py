@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 class SecureConfigManager:
     """
-    🔒 Secure configuration management with validation and encryption
+     Secure configuration management with validation and encryption
     """
 
     def __init__(self, config_path: Optional[str] = None):
@@ -63,9 +63,9 @@ class SecureConfigManager:
                     user_config = json.load(f)
                 # Deep merge with defaults
                 self.config = self._deep_merge(default_config, user_config)
-                logger.info("✅ Configuration loaded successfully")
+                logger.info(" Configuration loaded successfully")
             except Exception as e:
-                logger.warning(f"⚠️ Config load failed, using defaults: {e}")
+                logger.warning(f" Config load failed, using defaults: {e}")
                 self.config = default_config
         else:
             self.config = default_config
@@ -89,7 +89,7 @@ class SecureConfigManager:
             # Set secure permissions
             self.config_path.chmod(0o600)
         except Exception as e:
-            logger.error(f"❌ Config save failed: {e}")
+            logger.error(f" Config save failed: {e}")
 
     def get_video_config(self):
         """Create VideoConfig object from settings"""

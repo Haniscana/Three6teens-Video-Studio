@@ -27,7 +27,7 @@ class ProfessionalThumbnailGenerator:
             if output_path is None:
                 output_path = video_path.replace('.mp4', '_thumbnail.jpg')
 
-            logger.info(f"🎯 Generating clickable thumbnail for: {topic}")
+            logger.info(f" Generating clickable thumbnail for: {topic}")
 
             # Load background images from assets
             background = await self._load_assets_background()
@@ -53,12 +53,12 @@ class ProfessionalThumbnailGenerator:
 
             # Save the thumbnail
             pil_image.save(output_path, 'JPEG', quality=95)
-            logger.info(f"✅ Professional thumbnail created: {output_path}")
+            logger.info(f" Professional thumbnail created: {output_path}")
 
             return output_path
 
         except Exception as e:
-            logger.error(f"❌ Professional thumbnail failed: {e}")
+            logger.error(f" Professional thumbnail failed: {e}")
             return await self._create_fallback_thumbnail(video_path, topic, output_path)
 
     async def _load_assets_background(self):
@@ -68,20 +68,20 @@ class ProfessionalThumbnailGenerator:
 
             for bg_dir in self.possible_bg_dirs:
                 if bg_dir.exists():
-                    logger.info(f"📁 Scanning directory: {bg_dir}")
+                    logger.info(f" Scanning directory: {bg_dir}")
                     for ext in ['*.jpg', '*.jpeg', '*.png', '*.bmp', '*.webp']:
                         found_files = list(bg_dir.glob(ext))
                         if found_files:
                             image_files.extend(found_files)
-                            logger.info(f"✅ Found {len(found_files)} images in {bg_dir}")
+                            logger.info(f" Found {len(found_files)} images in {bg_dir}")
 
             if not image_files:
-                logger.warning("❌ No background images found in assets")
+                logger.warning(" No background images found in assets")
                 return None
 
             # Select a random image
             selected_image = random.choice(image_files)
-            logger.info(f"🖼️ Using background image: {selected_image}")
+            logger.info(f" Using background image: {selected_image}")
 
             # Load and resize the image
             img = cv2.imread(str(selected_image))
@@ -123,7 +123,7 @@ class ProfessionalThumbnailGenerator:
             return None
 
         except Exception as e:
-            logger.error(f"❌ Error loading assets background: {e}")
+            logger.error(f" Error loading assets background: {e}")
             return None
 
     async def _add_main_title(self, draw, image, topic):

@@ -22,9 +22,7 @@ from typing import List, Tuple, Dict
 logger = logging.getLogger(__name__)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
 # Variant strategies
-# ──────────────────────────────────────────────────────────────────────────────
 
 class _StrategyBase:
     """Minimal base for body rewrite strategies."""
@@ -87,9 +85,7 @@ class _StrategyCuriosity(_StrategyBase):
         return body
 
 
-# ──────────────────────────────────────────────────────────────────────────────
 # Variant generator
-# ──────────────────────────────────────────────────────────────────────────────
 
 class VariantGenerator:
     """
@@ -119,9 +115,7 @@ class VariantGenerator:
             variants.append((strat.name, strat.apply(enhanced_body, topic)))
         return variants
 
-# ──────────────────────────────────────────────────────────────────────────────
 # Script scorer (body-aware)
-# ──────────────────────────────────────────────────────────────────────────────
 
 class ScriptScorer:
     """
@@ -145,7 +139,7 @@ class ScriptScorer:
         "shocking", "most people", "nobody tells", "never told",
     ]
     _INTERRUPT_SIGNALS = [
-        "but here", "wait —", "⚠️", "here's what", "now think",
+        "but here", "wait —", "", "here's what", "now think",
         "the part no one", "what most people",
     ]
     _OVERUSE_SIGNALS = [
@@ -212,9 +206,7 @@ class ScriptScorer:
         return {"score": max(0, total), "breakdown": breakdown}
 
 
-# ──────────────────────────────────────────────────────────────────────────────
 # Best script selector
-# ──────────────────────────────────────────────────────────────────────────────
 
 class BestScriptSelector:
     """
@@ -255,5 +247,5 @@ class BestScriptSelector:
                 best_body  = body
                 best_name  = name
 
-        logger.info(f"✅ BestScriptSelector: chose '{best_name}' (score={best_score})")
+        logger.info(f" BestScriptSelector: chose '{best_name}' (score={best_score})")
         return best_name, best_body, best_score

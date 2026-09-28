@@ -42,28 +42,22 @@ class BackgroundMusicManager:
                 logger.warning("No music directory found")
                 return None
 
-            # Get all music files
             music_files = list(music_dir.glob("*.mp3")) + list(music_dir.glob("*.wav")) + list(music_dir.glob("*.m4a"))
 
             if not music_files:
                 logger.warning(f"No music files found in {music_dir}")
                 return None
 
-            # Select random music file
             selected_music = random.choice(music_files)
             logger.info(f"[MUSIC] Using existing music: {selected_music.name}")
 
-            # Load and adjust duration
             music = AudioSegment.from_file(selected_music)
 
-            # Loop or trim to match duration
             if len(music) < duration * 1000:
-                # Loop the music
                 loops_needed = int((duration * 1000) // len(music)) + 1
                 music = music * loops_needed
-                logger.info(f"🔄 Looped music {loops_needed} times to match duration")
+                logger.info(f" Looped music {loops_needed} times to match duration")
 
-            # Trim to exact duration
             music = music[:int(duration * 1000)]
 
             # Music ducking delegated to volume_fixer (single authoritative duck stage)
@@ -75,7 +69,6 @@ class BackgroundMusicManager:
             if music.max_dBFS > -1.0:
                 music = music - (music.max_dBFS + 1.0)
 
-            # Export and validate output
             music.export(output_path, format="wav")
             if not os.path.exists(output_path) or os.path.getsize(output_path) < _MIN_MUSIC_BYTES:
                 logger.warning(f"[VALIDATION] Music output invalid after export: {output_path}")
@@ -118,7 +111,7 @@ class BackgroundMusicManager:
                 duration, signature_style, output_path
             )
         except Exception as e:
-            logger.error(f"💥 All music methods failed: {e}")
+            logger.error(f" All music methods failed: {e}")
             return await self._generate_simple_fallback(duration, output_path)
 
     def _map_to_signature_style(self, generic_style: str) -> str:
@@ -171,9 +164,9 @@ class BackgroundMusicManager:
                 simple_music = simple_music - (simple_music.max_dBFS + 1.0)
 
             simple_music.export(output_path, format="wav")
-            logger.info("✅ Created simple fallback music")
+            logger.info(" Created simple fallback music")
             return output_path
 
         except Exception as e:
-            logger.error(f"💥 Simple fallback music failed: {e}")
+            logger.error(f" Simple fallback music failed: {e}")
             return None

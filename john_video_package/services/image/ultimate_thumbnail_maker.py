@@ -18,7 +18,7 @@ class UltimateThumbnailMaker:
             if output_path is None:
                 output_path = video_path.replace('.mp4', '_thumbnail.jpg')
 
-            logger.info(f"🎯 CREATING ULTRA-CLICKABLE THUMBNAIL: {topic}")
+            logger.info(f" CREATING ULTRA-CLICKABLE THUMBNAIL: {topic}")
 
             # STEP 1: Create or load background
             background = await self._create_awesome_background(topic)
@@ -37,12 +37,12 @@ class UltimateThumbnailMaker:
 
             # STEP 4: Save
             pil_image.save(output_path, 'JPEG', quality=95)
-            logger.info(f"✅ ULTRA-THUMBNAIL CREATED: {output_path}")
+            logger.info(f" ULTRA-THUMBNAIL CREATED: {output_path}")
 
             return output_path
 
         except Exception as e:
-            logger.error(f"❌ Thumbnail failed: {e}")
+            logger.error(f" Thumbnail failed: {e}")
             return await self._emergency_thumbnail(video_path, topic, output_path)
 
     async def _create_awesome_background(self, topic: str):
@@ -109,7 +109,7 @@ class UltimateThumbnailMaker:
                         img = cv2.imread(str(selected))
                         if img is not None:
                             img = cv2.resize(img, (1280, 720))
-                            logger.info(f"🖼️ Using assets background: {selected}")
+                            logger.info(f" Using assets background: {selected}")
                             return img
             return None
         except:
@@ -352,11 +352,9 @@ class UltimateThumbnailMaker:
                 background[:] = [138, 43, 226]  # Purple
                 text_color = (255, 255, 255)    # White
 
-            # Add text
             font = cv2.FONT_HERSHEY_SIMPLEX
             text = topic[:40]  # First 40 chars
 
-            # Calculate text size and position
             text_size = cv2.getTextSize(text, font, 1.5, 3)[0]
             text_x = (width - text_size[0]) // 2
             text_y = (height + text_size[1]) // 2
@@ -369,9 +367,9 @@ class UltimateThumbnailMaker:
             cv2.putText(background, "WATCH NOW", (width - 250, 80), font, 1.2, (255, 255, 255), 2)
 
             cv2.imwrite(output_path, background, [cv2.IMWRITE_JPEG_QUALITY, 95])
-            logger.info(f"✅ EMERGENCY thumbnail created: {output_path}")
+            logger.info(f" EMERGENCY thumbnail created: {output_path}")
             return output_path
 
         except Exception as e:
-            logger.error(f"💥 Emergency thumbnail failed: {e}")
+            logger.error(f" Emergency thumbnail failed: {e}")
             return None

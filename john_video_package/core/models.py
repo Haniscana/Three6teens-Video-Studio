@@ -1,4 +1,3 @@
-# john_video_package/core/models.py
 from dataclasses import dataclass
 from typing import Optional, List, Dict, Any
 from enum import Enum
@@ -21,7 +20,6 @@ class VideoStyle(str, Enum):
 
 
 @dataclass
-# john_video_package/core/models.py
 class VideoConfig:
     def __init__(
         self,

@@ -653,7 +653,7 @@ Rules for BLOCK 2:
 - domain_tags: 2–6 short lowercase tags (e.g. "neurology", "ancient_egypt").
 - hooks: exactly 5 hooks, each under 15 words, using curiosity/fear/doubt/surprise, speaking to "you".
 - titles: exactly 5 titles, each ≤60 characters, curiosity-driven, no "The Truth About" / "Shocking Reality" templates.
-- description: structured as hook paragraph, then chapter markers (0:00 - Chapter Title), then 3-5 ✅ takeaways, then CTA, then hashtags.
+- description: structured as hook paragraph, then chapter markers (0:00 - Chapter Title), then 3-5  takeaways, then CTA, then hashtags.
 - seo_tags: 10-15 tags mixing primary keywords, long-tail phrases, and beginner queries. No filler like "video" or "youtube".
 - topic_dna: a short internal classifier string, not shown to viewers.
 - thumbnail_text: exactly 3 ALL-CAPS options, 3-6 words each, each naming something specific from the script.
@@ -836,7 +836,6 @@ def _script_word_budget(duration: str, target_words: int, include_scene_queries:
     }
 
 
-# ──────────────────────────────────────────────────────────────────────────────
 class Three6TeensScriptAgent:
     """
     Viral Content Generation Engine for YouTube health & education channels.
@@ -983,7 +982,7 @@ class Three6TeensScriptAgent:
         if key and _GROQ_OK:
             try:
                 self._groq_client = Groq(api_key=key)
-                logger.info("✅ Groq client ready (primary)")
+                logger.info(" Groq client ready (primary)")
             except Exception as e:
                 logger.warning("Groq init failed: %s", e)
 
@@ -992,24 +991,24 @@ class Three6TeensScriptAgent:
         # Avoids TCP/SSL warmup cost (~5-8s) at startup when Groq is healthy.
         self._cerebras_api_key = os.getenv("CEREBRAS_API_KEY", "")
         if not _CEREBRAS_OK:
-            logger.warning("⚠️ Cerebras SDK not installed — skipping")
+            logger.warning(" Cerebras SDK not installed — skipping")
             self._cerebras_api_key = ""
         elif not self._cerebras_api_key:
-            logger.debug("⚠️ CEREBRAS_API_KEY not set — Cerebras unavailable")
+            logger.debug(" CEREBRAS_API_KEY not set — Cerebras unavailable")
         else:
-            logger.info("✅ Cerebras deferred (client created on first use)")
+            logger.info(" Cerebras deferred (client created on first use)")
 
         # ── SambaNova — deferred client creation until first use ──────────────
         # PATCH 1: Store key only. Client created on first _call_sambanova() call.
         self._sambanova_api_key = os.getenv("SAMBANOVA_API_KEY", "")
         if self._sambanova_api_key and _SAMBANOVA_OK:
-            logger.info("✅ SambaNova deferred (client created on first use)")
+            logger.info(" SambaNova deferred (client created on first use)")
 
         # ── Gemini — deferred client creation until first use ─────────────────
         # PATCH 1: Store key only. Client created on first _call_gemini() call.
         self._gemini_api_key = os.getenv("GOOGLE_API_KEY", "")
         if self._gemini_api_key and _GEMINI_OK:
-            logger.info("✅ Gemini deferred (client created on first use)")
+            logger.info(" Gemini deferred (client created on first use)")
 
         # ── Cloudflare Workers AI — deferred client creation until first use ──
         # Uses Workers AI's OpenAI-compatible endpoint, so it reuses the same
@@ -1021,7 +1020,7 @@ class Three6TeensScriptAgent:
         self._cloudflare_account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
         self._cloudflare_api_key = os.getenv("CLOUDFLARE_API_TOKEN", "")
         if self._cloudflare_account_id and self._cloudflare_api_key and _OR_OK:
-            logger.info("✅ Cloudflare Workers AI deferred (client created on first use)")
+            logger.info(" Cloudflare Workers AI deferred (client created on first use)")
         else:
             self._cloudflare_account_id = ""
             self._cloudflare_api_key = ""
@@ -1030,14 +1029,14 @@ class Three6TeensScriptAgent:
         # PATCH 1: Store key only. Client created on first _call_openrouter() call.
         self._openrouter_api_key = openrouter_api_key or os.getenv("OPENROUTER_API_KEY", "")
         if self._openrouter_api_key and _OR_OK:
-            logger.info("✅ OpenRouter deferred (client created on first use)")
+            logger.info(" OpenRouter deferred (client created on first use)")
 
         # ── Ollama — local fallback, HTTP-only, no SDK client/key ─────────────
         # Talks to the already-running systemd-managed `ollama serve` over
         # plain HTTP. No model ID is configured here — see _discover_ollama,
         # which is the only source of Ollama model identities.
         self._ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-        logger.info("✅ Ollama local fallback configured base_url=%s", self._ollama_base_url)
+        logger.info(" Ollama local fallback configured base_url=%s", self._ollama_base_url)
 
         _has_fallback = any([
             self._cerebras_api_key and _CEREBRAS_OK,
@@ -1047,7 +1046,7 @@ class Three6TeensScriptAgent:
             self._openrouter_api_key and _OR_OK,
         ])
         if not self._groq_client and not _has_fallback:
-            logger.warning("⚠️ No API client configured — template fallback will be used.")
+            logger.warning(" No API client configured — template fallback will be used.")
 
     # ── Public API ─────────────────────────────────────────────────────────────
 
@@ -1098,7 +1097,7 @@ class Three6TeensScriptAgent:
         _RISK_MEDIUM = int(target_words * 1.10)
 
         logger.info(
-            "🎬 Generating | topic='%s' | %s (~%d words) | tone=%s | audience=%s | mode=%s | "
+            " Generating | topic='%s' | %s (~%d words) | tone=%s | audience=%s | mode=%s | "
             "floor=%d soft_ceil=%d hard_ceil=%d max_tokens=%d",
             topic, duration, target_words, tone, audience, mode,
             _RETRY_FLOOR, _RETRY_CEIL, _HARD_CEIL, _max_tokens,
@@ -1240,7 +1239,7 @@ class Three6TeensScriptAgent:
 
         clean_script = self._strip_visual_cues(script_raw)
         logger.info(
-            "✅ Script done | words=%d (target=%d)",
+            " Script done | words=%d (target=%d)",
             len(clean_script.split()), target_words,
         )
 
@@ -1248,7 +1247,7 @@ class Three6TeensScriptAgent:
         self._scene_queries = await self._generate_scene_queries_for_script(clean_script, tone)
         _scene_queries = self._scene_queries
         logger.info(
-            "✅ Scene queries done | sentences_with_queries=%d complete=%s",
+            " Scene queries done | sentences_with_queries=%d complete=%s",
             len(_scene_queries or []), self._scene_queries_complete,
         )
 
@@ -1605,7 +1604,7 @@ CLIP 3:
         actual_words = len(_script_only_part.split())
         if actual_words > target_words + 25:
             logger.info(
-                "🎙️ Duration targeting | target=%d actual=%d — no local trim, validator decides",
+                " Duration targeting | target=%d actual=%d — no local trim, validator decides",
                 target_words, actual_words,
             )
 
@@ -1652,7 +1651,7 @@ CLIP 3:
                 if isinstance(_parsed_meta, dict):
                     self._visual_meta = _parsed_meta
                     logger.info(
-                        "✅ Visual metadata parsed inline: scene_type=%s "
+                        " Visual metadata parsed inline: scene_type=%s "
                         "visual_bias=%s prefers_diagrams=%s avoid_domains=%s",
                         _parsed_meta.get("scene_type"),
                         _parsed_meta.get("visual_bias"),
@@ -1660,7 +1659,7 @@ CLIP 3:
                         _parsed_meta.get("avoid_domains"),
                     )
             except Exception as _me:
-                logger.warning("⚠️ Visual metadata JSON parse failed: %s", _me)
+                logger.warning(" Visual metadata JSON parse failed: %s", _me)
 
             return script_part
 
@@ -1673,7 +1672,7 @@ CLIP 3:
         if include_scene_queries and "===SCENE_QUERIES_JSON===" in raw:
             script_part = raw.split("===SCENE_QUERIES_JSON===", 1)[0].strip()
             logger.warning(
-                "⚠️ Legacy SCENE_QUERIES_JSON marker seen in script call — "
+                " Legacy SCENE_QUERIES_JSON marker seen in script call — "
                 "ignored; scene queries are generated separately"
             )
             return script_part
@@ -1743,7 +1742,7 @@ CLIP 3:
                 return result if result else None
         except Exception as e:
             logger.warning(
-                "⚠️ Scene query JSON parse failed: %s — attempting partial recovery", e
+                " Scene query JSON parse failed: %s — attempting partial recovery", e
             )
 
         # ── PATCH: partial recovery for truncated/malformed JSON ──
@@ -1793,7 +1792,7 @@ CLIP 3:
 
         if recovered:
             logger.warning(
-                "⚠️ Scene query recovery: salvaged %d inner array(s) before parse failure",
+                " Scene query recovery: salvaged %d inner array(s) before parse failure",
                 len(recovered),
             )
             return recovered
@@ -1870,7 +1869,7 @@ CLIP 3:
 
             if not raw:
                 logger.warning(
-                    "⚠️ [SceneQueries] batch=%d/%d attempt=%d/%d provider=none — no response "
+                    " [SceneQueries] batch=%d/%d attempt=%d/%d provider=none — no response "
                     "(expected=%d sentences)",
                     batch_index, total_batches, attempt, total_attempts, expected,
                 )
@@ -1895,12 +1894,12 @@ CLIP 3:
 
             if attempt < total_attempts:
                 logger.warning(
-                    "⚠️ [SceneQueries] batch=%d/%d incomplete (got=%d expected=%d) — retrying (%d/%d)",
+                    " [SceneQueries] batch=%d/%d incomplete (got=%d expected=%d) — retrying (%d/%d)",
                     batch_index, total_batches, got, expected, attempt + 1, total_attempts,
                 )
 
         logger.warning(
-            "⚠️ [SceneQueries] batch=%d/%d exhausted %d attempt(s) — expected=%d best_recovered=%d",
+            " [SceneQueries] batch=%d/%d exhausted %d attempt(s) — expected=%d best_recovered=%d",
             batch_index, total_batches, total_attempts, expected, max(best_count, 0),
         )
         return best_result, False
@@ -1927,7 +1926,7 @@ CLIP 3:
         sentences = self._split_narration_sentences(script_text)
         expected = len(sentences)
         if expected == 0:
-            logger.warning("⚠️ Scene query generation skipped: no narration sentences found")
+            logger.warning(" Scene query generation skipped: no narration sentences found")
             self._scene_queries_complete = False
             return None
 
@@ -1970,7 +1969,7 @@ CLIP 3:
             return [r for r in final_result if r is not None]
 
         logger.warning(
-            "⚠️ [SceneQueries] incomplete after batched generation — expected=%d got=%d "
+            " [SceneQueries] incomplete after batched generation — expected=%d got=%d "
             "missing_sentence_indices=%s",
             expected, got_total, incomplete_sentence_indices,
         )
@@ -2005,7 +2004,7 @@ CLIP 3:
     (Full YouTube description structured as:
       LINE 1-2: Hook paragraph — emotionally engaging, keyword-rich, based on the opening of the script.
       LINE 3+:  VIDEO CHAPTERS (one per line, format: 0:00 - Chapter Title, use searchable titles, not "Scene 1")
-      Then:     3–5 bullet-point key takeaways starting with ✅
+      Then:     3–5 bullet-point key takeaways starting with
       Then:     CTA — subscribe, comment invitation
       Finally:  Disclaimer if medical or spiritual topic
       Finally:  3–5 relevant #hashtags)
@@ -2549,9 +2548,9 @@ CLIP 3:
                     timeout=_LLM_REQUEST_TIMEOUT_SECONDS,
                     max_retries=0,
                 )
-                logger.info("✅ Cerebras client created (deferred init)")
+                logger.info(" Cerebras client created (deferred init)")
             except Exception as _ce:
-                logger.warning("❌ Cerebras deferred init failed: %s", _ce)
+                logger.warning(" Cerebras deferred init failed: %s", _ce)
                 self._registry.set_provider_hold("cerebras", 300, "init_failed")
                 return None
         if self._cerebras_client is None:
@@ -2619,7 +2618,7 @@ CLIP 3:
                     max_retries=0,
                     timeout=_LLM_REQUEST_TIMEOUT_SECONDS,
                 )
-                logger.info("✅ SambaNova client created (deferred init)")
+                logger.info(" SambaNova client created (deferred init)")
             except Exception as _sne:
                 logger.warning("SambaNova deferred init failed: %s", _sne)
                 self._registry.set_provider_hold("sambanova", 300, "init_failed")
@@ -2687,7 +2686,7 @@ CLIP 3:
             try:
                 _genai.configure(api_key=self._gemini_api_key)
                 self._gemini_client = _genai
-                logger.info("✅ Gemini client created (deferred init)")
+                logger.info(" Gemini client created (deferred init)")
             except Exception as _ge:
                 logger.warning("Gemini deferred init failed: %s", _ge)
                 self._registry.set_provider_hold("gemini", 300, "init_failed")
@@ -2763,7 +2762,7 @@ CLIP 3:
                     max_retries=0,
                     timeout=_LLM_REQUEST_TIMEOUT_SECONDS,
                 )
-                logger.info("✅ Cloudflare Workers AI client created (deferred init)")
+                logger.info(" Cloudflare Workers AI client created (deferred init)")
             except Exception as _cfe:
                 logger.warning("Cloudflare deferred init failed: %s", _cfe)
                 self._registry.set_provider_hold("cloudflare", 300, "init_failed")
@@ -2840,7 +2839,7 @@ CLIP 3:
                         "X-Title": "Three6Teens Script Agent",
                     },
                 )
-                logger.info("✅ OpenRouter client created (deferred init)")
+                logger.info(" OpenRouter client created (deferred init)")
             except Exception as _ore:
                 logger.warning("OpenRouter deferred init failed: %s", _ore)
                 self._registry.set_provider_hold("openrouter", 300, "init_failed")
@@ -3082,7 +3081,7 @@ CLIP 3:
             *shorts_lines,
         ]
         path.write_text("\n".join(lines), encoding="utf-8")
-        logger.info("💾 Script saved → %s", path)
+        logger.info(" Script saved → %s", path)
         return path
 
     # ── Static helpers ─────────────────────────────────────────────────────────
@@ -3362,16 +3361,16 @@ CLIP 3:
     @staticmethod
     def _fallback_description(topic: str) -> str:
         return (
-            f"📚 Everything You Need to Know: {topic}\n\n"
+            f" Everything You Need to Know: {topic}\n\n"
             f"Most people get this wrong. In this video, we break down the truth.\n\n"
-            f"⏱️ VIDEO CHAPTERS:\n"
+            f"⏱ VIDEO CHAPTERS:\n"
             f"0:00 - Introduction\n"
             f"1:00 - The Myth\n"
             f"2:30 - The Truth\n"
             f"4:00 - What You Should Do\n"
             f"5:00 - Key Takeaway\n\n"
-            f"🔔 Subscribe for more honest health content!\n\n"
-            f"⚠️ This video is for educational purposes only. "
+            f" Subscribe for more honest health content!\n\n"
+            f" This video is for educational purposes only. "
             f"Always consult a qualified medical professional.\n\n"
             f"#{re.sub(r'[^a-zA-Z0-9]', '', topic.title())} #Health #Education"
         )

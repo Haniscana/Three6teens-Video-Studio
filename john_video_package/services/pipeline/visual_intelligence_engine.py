@@ -22,9 +22,7 @@ import time
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Data models
-# ---------------------------------------------------------------------------
 
 @dataclass
 class VisualCandidate:
@@ -140,9 +138,7 @@ class VisualSelection:
     trace: VisualTrace = field(default_factory=VisualTrace)
 
 
-# ---------------------------------------------------------------------------
 # Plug-in interfaces (Protocols — future Stage 3 modules implement these)
-# ---------------------------------------------------------------------------
 
 @runtime_checkable
 class VisualFilter(Protocol):
@@ -254,7 +250,7 @@ class DefaultRetrievalFeedback(RetrievalFeedback):
             detail=detail,
         ))
 
-    # -- statistics helpers --------------------------------------------------
+    # statistics helpers
 
     def history(self) -> tuple:
         """Read-only snapshot of every recorded outcome, insertion order."""
@@ -288,9 +284,7 @@ class DefaultRetrievalFeedback(RetrievalFeedback):
         self._history = []
 
 
-# ---------------------------------------------------------------------------
 # Engine
-# ---------------------------------------------------------------------------
 
 class VisualIntelligenceEngine:
     """
@@ -517,7 +511,7 @@ class VisualIntelligenceEngine:
         except Exception:
             pass  # feedback is best-effort; never breaks the caller
 
-    # -- helpers -------------------------------------------------------------
+    # helpers
 
     async def _run_filters(
         self,
@@ -752,7 +746,7 @@ class SemanticAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
 
     def _text_blob(self, candidate: VisualCandidate) -> str:
         """Concatenates every available text-bearing field into one lowercase blob."""
@@ -938,7 +932,7 @@ class EmotionalAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
 
     def _scene_text(self, context: VisualSelectionContext) -> str:
         parts = [context.scene_text or "", context.tone or ""]
@@ -1110,7 +1104,7 @@ class CompositionAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
     # Each _score_* helper is an isolated swap point: a future CV/VLM pass
     # can replace its internals (e.g. real subject-detection instead of
     # keyword inference) without touching analyze() or the return contract.
@@ -1342,7 +1336,7 @@ class SymbolicAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
     # Each inference step is isolated so a future VLM-based symbolic reasoner
     # can replace _infer_symbols/_score_metaphor internals without changing
     # analyze() or the DimensionScore contract.
@@ -1524,7 +1518,7 @@ class TechnicalQualityAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
     # Isolated per-dimension so future FFmpeg-probe or CV-based sharpness/
     # bitrate analysis can replace internals without changing analyze()
     # or the DimensionScore contract.
@@ -1801,7 +1795,7 @@ class DomainKnowledgeAnalyzer(VisualAnalyzer):
             analyzer_name=self.name,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
     # Domain-specific scoring is isolated per rule lookup rather than per
     # hardcoded branch, so future ontology/knowledge-graph/VLM domain
     # reasoners can extend `self.rules` or override _score_rewards/
@@ -2094,7 +2088,7 @@ class ScoreAggregator:
             disqualify_reason=assessment.disqualify_reason,
         )
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
 
     def _partition(
         self, dimension_scores: List[DimensionScore]
@@ -2299,7 +2293,7 @@ class DefaultVisualFilter(VisualFilter):
     ) -> Optional[str]:
         return self._validate(candidate, context).rejection_reason
 
-    # -- validation ----------------------------------------------------------
+    # validation
 
     def _validate(self, candidate: VisualCandidate, context: VisualSelectionContext) -> FilterResult:
         checks = (
@@ -2318,7 +2312,7 @@ class DefaultVisualFilter(VisualFilter):
                 return result
         return FilterResult(accepted=True, filter_name=self.name)
 
-    # -- helpers ---------------------------------------------------------
+    # helpers
     # Each returns None (pass) or a FilterResult (reject) — isolated so
     # future checks (OCR, watermark detection, NSFW/VLM moderation,
     # perceptual-hash dedup, medical image validation) can be added as new
@@ -2492,7 +2486,7 @@ class DefaultDiversityController(DiversityController):
         adjusted.sort(key=lambda a: a.score.final, reverse=True)
         return adjusted
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
     # Each _penalize_*/_reward_* helper inspects one repetition axis in
     # isolation and returns (penalty_or_bonus, trace_line) or None if the
     # check is disabled/inapplicable — so future axes (perceptual hash,
@@ -2872,7 +2866,7 @@ class DefaultContextMemory(ContextMemory):
             if self._by_scene.get(evicted.scene_id) is evicted:
                 del self._by_scene[evicted.scene_id]
 
-    # -- helpers -----------------------------------------------------------
+    # helpers
 
     def _build_record(
         self, selection: VisualSelection, context: VisualSelectionContext

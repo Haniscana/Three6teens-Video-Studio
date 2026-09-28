@@ -22,7 +22,7 @@ class LocalImageGenerator:
 
     async def get_background_images(self, topic: str, count: int = 8):  # count parameter kept for compatibility
         """Get ALL background images from your existing assets"""
-        logger.info(f"🎨 Looking for ALL existing background images for: {topic}")
+        logger.info(f" Looking for ALL existing background images for: {topic}")
 
         # Find which directory exists and has images
         image_files = []
@@ -36,14 +36,14 @@ class LocalImageGenerator:
                     if found_files:
                         image_files.extend(found_files)
                         actual_dir = bg_dir
-                        logger.info(f"📁 Found {len(found_files)} {ext} images in: {bg_dir}")
+                        logger.info(f" Found {len(found_files)} {ext} images in: {bg_dir}")
 
         if not image_files:
-            logger.warning("❌ No background images found in any directory")
+            logger.warning(" No background images found in any directory")
             # Create emergency fallback
             return await self._create_fallback_backgrounds(8)  # Default to 8 fallbacks
 
-        logger.info(f"✅ Found {len(image_files)} total background images in {actual_dir}")
+        logger.info(f" Found {len(image_files)} total background images in {actual_dir}")
 
         # USE ALL IMAGES - no sampling, no limiting by count
         selected_images = image_files  # Use ALL images found
@@ -90,29 +90,29 @@ class LocalImageGenerator:
                         padded[start_y:start_y + new_height, start_x:start_x + new_width] = resized
                         loaded_images.append(padded)
 
-                    logger.info(f"✅ Loaded: {img_path.name} (original: {width}x{height} -> 1920x1080)")
+                    logger.info(f" Loaded: {img_path.name} (original: {width}x{height} -> 1920x1080)")
                 else:
-                    logger.warning(f"❌ Failed to load: {img_path}")
+                    logger.warning(f" Failed to load: {img_path}")
                     failed_images.append(img_path)
             except Exception as e:
-                logger.warning(f"❌ Error loading {img_path}: {e}")
+                logger.warning(f" Error loading {img_path}: {e}")
                 failed_images.append(img_path)
 
         # Log summary
-        logger.info(f"🎨 Successfully loaded {len(loaded_images)} out of {len(selected_images)} background images")
+        logger.info(f" Successfully loaded {len(loaded_images)} out of {len(selected_images)} background images")
         if failed_images:
-            logger.warning(f"⚠️ Failed to load {len(failed_images)} images")
+            logger.warning(f" Failed to load {len(failed_images)} images")
 
         # If no images were loaded successfully, create fallbacks
         if not loaded_images:
-            logger.error("❌ No images could be loaded, creating fallback backgrounds")
+            logger.error(" No images could be loaded, creating fallback backgrounds")
             return await self._create_fallback_backgrounds(8)
 
         return loaded_images
 
     async def _create_fallback_backgrounds(self, count: int):
         """Create simple fallback backgrounds"""
-        logger.info("🔄 Creating fallback background images")
+        logger.info(" Creating fallback background images")
         images = []
 
         colors = [
@@ -130,7 +130,7 @@ class LocalImageGenerator:
             img = self._create_fallback_background(1920, 1080, "", colors[i])
             images.append(img)
 
-        logger.info(f"🎨 Created {len(images)} fallback background images")
+        logger.info(f" Created {len(images)} fallback background images")
         return images
 
     def _create_fallback_background(self, width: int, height: int, topic: str, colors=None):

@@ -28,12 +28,10 @@ async def main():
     parser.add_argument("--resume", action="store_true", help="Resume from last checkpoint")
     parser.add_argument("--continue", dest="resume", action="store_true", help="Resume from last checkpoint")
 
-    # Core arguments
     parser.add_argument("--topic", default=None, help="Video topic")
     parser.add_argument("--voice", default="Christopher", help="TTS voice")
     parser.add_argument("--style", default="educational", help="Content style (any value accepted)")
 
-    # Script duration - ONLY ONE definition
     parser.add_argument('--duration', type=str, default='5 min',
                         help='Video duration: "1 min", "3 min", "5 min", "10 min", "15 min", "100 min"')
 
@@ -73,7 +71,7 @@ async def main():
     )
 
     args = parser.parse_args()
-    logger.info(f"🔑 CLI account={args.account}")
+    logger.info(f" CLI account={args.account}")
 
     # ── PATCH BUG-4: Safe upload account gate (GUI picker) ────────────────────
     def _run_account_picker_gui(known_accounts: list) -> str:
@@ -98,7 +96,7 @@ async def main():
         # ── Header ────────────────────────────────────────────────────────────
         tk.Label(
             root,
-            text="🎬  Select Upload Account",
+            text="  Select Upload Account",
             font=("Segoe UI", 13, "bold"),
             pady=10, padx=20
         ).pack()
@@ -166,7 +164,7 @@ async def main():
 
         tk.Button(
             root,
-            text="  ➕  Add New Account (OAuth login)",
+            text="    Add New Account (OAuth login)",
             font=("Segoe UI", 10),
             anchor="w",
             relief="flat",
@@ -180,7 +178,7 @@ async def main():
         # ── Cancel ─────────────────────────────────────────────────────────────
         tk.Button(
             root,
-            text="  ✕  Cancel",
+            text="    Cancel",
             font=("Segoe UI", 9),
             anchor="w",
             relief="flat",
@@ -249,8 +247,7 @@ async def main():
             sys.exit(0)
 
         args.account = _chosen
-        logger.info(f"🔑 Account selected via picker: {args.account}")
-    # ── END PATCH BUG-4 ───────────────────────────────────────────────────────
+        logger.info(f" Account selected via picker: {args.account}")
     # Resume mode: find latest checkpoint folder
     if args.resume:
         import json as _json
@@ -350,7 +347,7 @@ async def main():
         from john_video_package.core.models import VideoConfig
         config = VideoConfig()
     except ImportError as e:
-        logger.error(f"❌ Could not import VideoConfig: {e}")
+        logger.error(f" Could not import VideoConfig: {e}")
 
         # Create a simple config object as fallback
         class SimpleConfig:
@@ -366,18 +363,18 @@ async def main():
             config,
             account=args.account
         )
-        logger.info("✅ Using EnhancedSimplifiedVideoOrchestrator")
+        logger.info(" Using EnhancedSimplifiedVideoOrchestrator")
     except ImportError as e:
-        logger.warning(f"⚠️ Enhanced import failed: {e}, trying alternatives...")
+        logger.warning(f" Enhanced import failed: {e}, trying alternatives...")
         try:
             from john_video_package.services.pipeline.intelligent_orchestrator import IntelligentVideoOrchestrator
             orchestrator = IntelligentVideoOrchestrator(
                 config,
                 account=args.account
             )
-            logger.info("✅ Using IntelligentVideoOrchestrator")
+            logger.info(" Using IntelligentVideoOrchestrator")
         except ImportError as e2:
-            logger.error(f"❌ No orchestrator class found: {e2}")
+            logger.error(f" No orchestrator class found: {e2}")
             logger.error(
                 "Make sure the orchestrator file exists at: john_video_package/services/pipeline/intelligent_orchestrator/")
             sys.exit(1)
@@ -390,10 +387,10 @@ async def main():
         # Map modify_script to script_file for backward compatibility
         script_file = args.script_file or args.modify_script
 
-        logger.info(f"🎯 Starting video pipeline for: {args.topic}")
-        logger.info(f"⏱️ Duration: {args.duration}")
-        logger.info(f"🎭 Tone: {args.tone}")
-        logger.info(f"👥 Audience: {args.audience}")
+        logger.info(f" Starting video pipeline for: {args.topic}")
+        logger.info(f"⏱ Duration: {args.duration}")
+        logger.info(f" Tone: {args.tone}")
+        logger.info(f" Audience: {args.audience}")
 
 
         if script_file:
@@ -412,14 +409,14 @@ async def main():
                 ]
             script_path = next((c for c in _candidates if c.is_file()), None)
             if script_path is None:
-                logger.error(f"❌ Script file not found: {script_file} (cwd={Path.cwd()})")
+                logger.error(f" Script file not found: {script_file} (cwd={Path.cwd()})")
                 for c in _candidates:
                     logger.error(f"   tried: {c}")
                 sys.exit(1)
             script_file = str(script_path)
-            logger.info(f"📝 Using script file: {script_file}")
+            logger.info(f" Using script file: {script_file}")
             logger.info(
-                f"📄 Script content preview: {script_path.read_text(encoding='utf-8', errors='replace')[:100]}...")
+                f" Script content preview: {script_path.read_text(encoding='utf-8', errors='replace')[:100]}...")
 
         # Pass parameters correctly
         result = await orchestrator.create_complete_video(
@@ -441,33 +438,33 @@ async def main():
         )
 
         if result.get("success"):
-            logger.info("🎉 Video created successfully!")
+            logger.info(" Video created successfully!")
 
             # Handle different result formats
             if 'project' in result:
-                logger.info(f"📁 Project: {result['project']['project_folder']}")
+                logger.info(f" Project: {result['project']['project_folder']}")
             if 'video' in result and result['video']:
                 video_data = result['video']
                 if isinstance(video_data, dict):
-                    logger.info(f"🎬 Video: {video_data.get('file_path', 'N/A')}")
+                    logger.info(f" Video: {video_data.get('file_path', 'N/A')}")
                     if 'duration_seconds' in video_data:
-                        logger.info(f"⏱️ Duration: {video_data['duration_seconds']:.1f}s")
+                        logger.info(f"⏱ Duration: {video_data['duration_seconds']:.1f}s")
             if 'quality_report' in result:
-                logger.info(f"📊 Quality Score: {result['quality_report'].get('quality_score', 0):.1f}%")
+                logger.info(f" Quality Score: {result['quality_report'].get('quality_score', 0):.1f}%")
             if 'performance' in result:
-                logger.info(f"⚡ Processing time: {result['performance'].get('total_time_seconds', 0):.1f}s")
+                logger.info(f" Processing time: {result['performance'].get('total_time_seconds', 0):.1f}s")
 
             # Show quality report if there were issues
             if 'quality_report' in result and not result['quality_report'].get('overall_pass', True):
-                logger.warning("⚠️ Quality issues detected:")
+                logger.warning(" Quality issues detected:")
                 for issue in result['quality_report'].get('issues', []):
                     logger.warning(f"   - {issue}")
         else:
-            logger.error(f"❌ Pipeline failed: {result.get('error', 'Unknown error')}")
+            logger.error(f" Pipeline failed: {result.get('error', 'Unknown error')}")
             sys.exit(1)
 
     except Exception as e:
-        logger.error(f"💥 Pipeline crashed: {e}")
+        logger.error(f" Pipeline crashed: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)

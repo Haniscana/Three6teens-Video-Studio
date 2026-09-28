@@ -25,9 +25,7 @@ from .asset_system import AssetManager
 from .timeline_engine import TimelineEngine
 from .visual_intent_engine import VisualIntentEngine
 
-# ---------------------------------------------------------------------------
 # Third-party / project imports (assumed to exist in the runtime environment)
-# ---------------------------------------------------------------------------
 try:
     from moviepy.editor import (
         ColorClip,
@@ -49,9 +47,7 @@ except ModuleNotFoundError:
 from .asset_system import AssetManager, QueryBuilder
 from .timeline_engine import assemble_video, build_timeline, validate_timeline
 
-# ---------------------------------------------------------------------------
 # Constants
-# ---------------------------------------------------------------------------
 
 TARGET_FPS: int = 30
 TARGET_RESOLUTION: Tuple[int, int] = (1920, 1080)  # (width, height)
@@ -61,9 +57,7 @@ DURATION_TOLERANCE: float = 0.02        # seconds — acceptable rounding error
 MAX_FETCH_RETRIES: int = 3
 FALLBACK_COLOR: Tuple[int, int, int] = (10, 10, 10)  # near-black safe fallback
 
-# ---------------------------------------------------------------------------
 # Logging
-# ---------------------------------------------------------------------------
 
 log = logging.getLogger("timeline_bridge")
 log.setLevel(logging.DEBUG)
@@ -79,9 +73,7 @@ if not log.handlers:
     log.addHandler(_handler)
 
 
-# ---------------------------------------------------------------------------
 # Domain types
-# ---------------------------------------------------------------------------
 
 class FallbackReason(Enum):
     """Reason a fallback asset was used instead of the primary candidate."""
@@ -121,9 +113,7 @@ class BridgeError(Exception):
         return f"BridgeError @ {self.stage}/{loc}: {self.detail}"
 
 
-# ---------------------------------------------------------------------------
 # Internal helpers
-# ---------------------------------------------------------------------------
 
 def _normalize_clip(clip: VideoFileClip) -> VideoFileClip:
     """
@@ -316,9 +306,7 @@ def _scene_label(scene: Any, index: int) -> str:
     return getattr(scene, "title", getattr(scene, "label", f"scene_{index}"))
 
 
-# ---------------------------------------------------------------------------
 # Asset fetching with retry / fallback logic
-# ---------------------------------------------------------------------------
 
 async def _fetch_asset_with_fallback(
     asset_manager: AssetManager,
@@ -414,9 +402,7 @@ async def _fetch_asset_with_fallback(
     )
 
 
-# ---------------------------------------------------------------------------
 # Clip construction
-# ---------------------------------------------------------------------------
 
 def _build_clip_from_asset(
     asset_path: str,
@@ -444,9 +430,7 @@ def _build_clip_from_asset(
         return None
 
 
-# ---------------------------------------------------------------------------
 # ProductionVideoEngine
-# ---------------------------------------------------------------------------
 
 class ProductionVideoEngine:
     """
@@ -470,9 +454,7 @@ class ProductionVideoEngine:
         self._query_builder: QueryBuilder = query_builder or QueryBuilder()
         self._audit_log: List[AssetRecord] = []
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
 
     async def compose_video(
         self,
@@ -561,9 +543,7 @@ class ProductionVideoEngine:
         log.info("=== compose_video COMPLETE ===")
         return result
 
-    # ------------------------------------------------------------------
     # Pipeline stages (private)
-    # ------------------------------------------------------------------
 
     async def _stage_build_timeline(
         self,
@@ -816,9 +796,7 @@ class ProductionVideoEngine:
                 inner=exc,
             ) from exc
 
-    # ------------------------------------------------------------------
     # Diagnostics
-    # ------------------------------------------------------------------
 
     def get_audit_log(self) -> List[AssetRecord]:
         """Return the full asset audit log for the last compose_video() call."""

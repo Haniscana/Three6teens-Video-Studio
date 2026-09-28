@@ -669,6 +669,13 @@ class _SmartCropper:
 class _FontEngine:
     @staticmethod
     def fit_text(text, max_w, max_h, min_size=MIN_FONT_SIZE, max_size=MAX_FONT_SIZE):
+        # Phase 1 fix: a caption with underscores instead of spaces (e.g. a filename-
+        # style slug that reached the renderer un-normalised) has no whitespace at all,
+        # so .split() treated the whole title as ONE unbreakable "word" -- _wrap() can
+        # only break between words, so it never wrapped and just overflowed both edges
+        # of the frame. Normalising underscores/hyphens to spaces here fixes that at
+        # the one place every caption passes through, regardless of where it came from.
+        text = text.replace("_", " ").replace("-", " ")
         words = text.split()
         lo, hi = min_size, max_size
         best = (lo, [text], 0, 0)
@@ -691,6 +698,26 @@ class _FontEngine:
         lines = []
         cur = []
         for word in words:
+            wbb = draw.textbbox((0, 0), word, font=font)
+            if wbb[2] - wbb[0] > max_w:
+                # a single "word" alone is already wider than the safe area (e.g. an
+                # unbreakable slug) -- hard-break it by character so it can never
+                # render past the margins, instead of overflowing both edges.
+                if cur:
+                    lines.append(" ".join(cur))
+                    cur = []
+                piece = ""
+                for ch in word:
+                    test_piece = piece + ch
+                    pbb = draw.textbbox((0, 0), test_piece, font=font)
+                    if pbb[2] - pbb[0] > max_w and piece:
+                        lines.append(piece)
+                        piece = ch
+                    else:
+                        piece = test_piece
+                if piece:
+                    cur = [piece]
+                continue
             test = " ".join(cur + [word])
             bb = draw.textbbox((0, 0), test, font=font)
             if bb[2] - bb[0] > max_w and cur:
@@ -1381,6 +1408,7 @@ class ThumbnailComposer:
 
     @staticmethod
     def _normalise_caption(caption):
+        caption = re.sub(r"[_/\\]+", " ", caption)  # a filename-slug caption
         caption = re.sub(r"[^\w\s'!?.:,-]", "", caption)
         caption = re.sub(r"\s+", " ", caption).strip()
         caption = caption.upper()
@@ -1455,14 +1483,14 @@ def run_full_pipeline(topic, script, hooks, output_dir="temp_thumbnails",
     best_image = pipeline.select(images, topic, script, hooks, builder_result=builder_result)
     # ── PATCH: HARD GUARANTEE — best_image must never be None ─────────────
     if best_image is None:
-        logger.warning("⚠ ImagePipeline returned None — invoking Tier 5 failsafe")
+        logger.warning(" ImagePipeline returned None — invoking Tier 5 failsafe")
         best_image = pipeline._last_resort_visual_fallback(
             topic=topic, script=script,
             domain=builder_result.get("domain", "general") if builder_result else "general",
         )
     # Absolute sentinel — should never be reached after Tier 5
     if best_image is None:
-        logger.error("❌ CRITICAL: Tier 5 failsafe also failed — using empty synthetic")
+        logger.error(" CRITICAL: Tier 5 failsafe also failed — using empty synthetic")
         best_image = {"local_path": "", "url": "", "score": 5.0,
                       "face_detected": False, "face_count": 0, "dominant_position": "center"}
     # ── END PATCH ─────────────────────────────────────────────────────────

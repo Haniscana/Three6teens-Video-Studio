@@ -170,7 +170,7 @@ class SignatureMusicGenerator:
         Stage-2 medical educational: calm, trustworthy, intelligent.
         Multi-layer with evolving harmonic progression and subtle cinematic drone.
         """
-        logger.info("🎹 Generating medical educational signature track")
+        logger.info(" Generating medical educational signature track")
         emotion = _infer_music_emotion(self._last_script_text)
         pad_xtra, piano_xtra, tempo_f = _EMOTION_INTENSITY.get(emotion, (0, 0, 1.0))
 
@@ -185,7 +185,7 @@ class SignatureMusicGenerator:
 
     async def _generate_professional_healthcare(self, duration: float) -> AudioSegment:
         """Stage-2 professional healthcare: clean, modern, authoritative."""
-        logger.info("🏥 Generating professional healthcare signature track")
+        logger.info(" Generating professional healthcare signature track")
         emotion = _infer_music_emotion(self._last_script_text)
         _, piano_xtra, tempo_f = _EMOTION_INTENSITY.get(emotion, (0, 0, 1.0))
 
@@ -201,7 +201,7 @@ class SignatureMusicGenerator:
 
     async def _generate_spiritual(self, duration: float) -> AudioSegment:
         """Atmospheric, warm, reverent — ambient pads + slow harmonic movement."""
-        logger.info("🕊️ Generating spiritual signature track")
+        logger.info(" Generating spiritual signature track")
         tracks = []
         tracks.append(("pad",     (await self._generate_warm_pad(duration, "spiritual", 0.7)) - _PAD_DUCK_DB))
         tracks.append(("strings", (await self._generate_string_pad(duration, "spiritual")) - (_STRINGS_DUCK_DB - 3)))
@@ -211,7 +211,7 @@ class SignatureMusicGenerator:
 
     async def _generate_history_mystery(self, duration: float) -> AudioSegment:
         """Cinematic, investigative, slow-building curiosity."""
-        logger.info("🔍 Generating history/mystery signature track")
+        logger.info(" Generating history/mystery signature track")
         emotion = _infer_music_emotion(self._last_script_text)
         _, _, tempo_f = _EMOTION_INTENSITY.get(emotion, (0, 0, 1.0))
         tracks = []
@@ -223,7 +223,7 @@ class SignatureMusicGenerator:
 
     async def _generate_technology(self, duration: float) -> AudioSegment:
         """Modern, clean, futuristic but subtle."""
-        logger.info("💻 Generating technology signature track")
+        logger.info(" Generating technology signature track")
         tracks = []
         tracks.append(("synth",  (await self._generate_clean_synth_pad(duration, "technology", 1.0)) - _SYNTH_DUCK_DB))
         tracks.append(("plucks", (await self._generate_plucked_melody(duration, "technology")) - _PLUCK_DUCK_DB))
@@ -233,7 +233,7 @@ class SignatureMusicGenerator:
 
     async def _generate_motivational(self, duration: float) -> AudioSegment:
         """Uplifting, emotional lift, controlled energy."""
-        logger.info("🚀 Generating motivational signature track")
+        logger.info(" Generating motivational signature track")
         emotion = _infer_music_emotion(self._last_script_text)
         pad_xtra, piano_xtra, tempo_f = _EMOTION_INTENSITY.get(emotion, (0, 0, 1.0))
         tracks = []
@@ -567,7 +567,6 @@ class SignatureMusicGenerator:
         final_mix = AudioSegment.silent(duration=total_ms)
 
         for track_name, track_audio in tracks:
-            # Ensure track is correct length
             if len(track_audio) < total_ms:
                 track_audio = track_audio + AudioSegment.silent(duration=total_ms - len(track_audio))
             track_audio = track_audio[:total_ms]

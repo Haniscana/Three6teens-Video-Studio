@@ -50,9 +50,7 @@ __all__ = ["SceneVisualPlan", "VisualPlanner"]
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Model configuration — swap freely, order = preference
-# ---------------------------------------------------------------------------
 VISUAL_PLANNER_MODELS: List[str] = [
     # Free tier models that actually respond — paid models removed (402 = no credits)
     "meta-llama/llama-3.3-70b-instruct:free",
@@ -187,9 +185,7 @@ FORMAT:
 """
 
 
-# ---------------------------------------------------------------------------
 # Data Structure
-# ---------------------------------------------------------------------------
 
 @dataclass
 class SceneVisualPlan:
@@ -225,9 +221,7 @@ class SceneVisualPlan:
     # Metadata
     source: str = "ai"    # "ai" | "keyword_fallback"
 
-    # ------------------------------------------------------------------
     # Convenience helpers
-    # ------------------------------------------------------------------
 
     def weighted_queries(self) -> List[Tuple[str, float]]:
         """
@@ -289,9 +283,7 @@ class SceneVisualPlan:
         }
 
 
-# ---------------------------------------------------------------------------
 # Keyword-based fallback planner (no API required)
-# ---------------------------------------------------------------------------
 
 class _KeywordFallbackPlanner:
     """
@@ -527,9 +519,7 @@ def _bucket_search_plan_queries(search_plan: "SearchPlan") -> Tuple[List[str], L
             _flat(image_only, 6), _flat(fallback_strats, 4))
 
 
-# ---------------------------------------------------------------------------
 # Main Visual Planner
-# ---------------------------------------------------------------------------
 
 def _build_term_system_membership() -> Dict[str, frozenset]:
     """Term -> set of systems that term belongs to (organs + conditions).
@@ -857,9 +847,7 @@ class VisualPlanner:
         tasks = [_plan_one(s) for s in scenes]
         return list(await asyncio.gather(*tasks, return_exceptions=False))
 
-    # ------------------------------------------------------------------
     # Internal — AI call
-    # ------------------------------------------------------------------
 
         # AFTER — in _try_ai_plan, before the model loop
     async def _try_ai_plan(self, scene_text: str, topic: str) -> Optional[SceneVisualPlan]:
@@ -1024,9 +1012,7 @@ class VisualPlanner:
             return None
 
 
-# ---------------------------------------------------------------------------
 # Era-aware asset filter  (used by asset_selector and scoring_engine)
-# ---------------------------------------------------------------------------
 
 # Signals that indicate a modern-era asset
 _MODERN_ERA_SIGNALS: frozenset = frozenset({

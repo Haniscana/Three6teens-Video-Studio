@@ -54,7 +54,6 @@ class GenderDetector:
         Determine gender focus from text
         Returns: "female", "male", or "neutral"
         """
-        # Check cache first
         cache_key = text.lower().strip()
         if cache_key in self.cache:
             return self.cache[cache_key]

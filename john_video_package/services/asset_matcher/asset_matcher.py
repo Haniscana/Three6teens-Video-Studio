@@ -8,9 +8,6 @@ class AssetMatcher:
         self.asset_dir = Path(asset_dir)
         self.assets = self._scan_assets()
 
-    # ---------------------------
-    # Scan all images/videos
-    # ---------------------------
     def _scan_assets(self) -> List[Dict]:
         assets = []
 
@@ -28,9 +25,6 @@ class AssetMatcher:
 
         return assets
 
-    # ---------------------------
-    # Detect source type
-    # ---------------------------
     def _detect_source(self, filename: str) -> str:
         name = filename.lower()
 
@@ -42,9 +36,6 @@ class AssetMatcher:
 
         return "unknown"
 
-    # ---------------------------
-    # Match asset to scene
-    # ---------------------------
     def find_best_match(self, scene: Dict) -> Optional[str]:
         best_score = 0
         best_asset = None

@@ -135,11 +135,8 @@ class AudioVolumeFixer:
         5. Long-form comfort pass (very soft second compression)
         6. True-peak limiter (no clipping, no distortion)
         """
-        # Step 1: headroom normalize
         voice = normalize(voice, headroom=_VOICE_HEADROOM_DB)
-        # Step 2: gentle compression
         voice = compress_dynamic_range(voice, threshold=_COMPRESS_THRESHOLD, ratio=_COMPRESS_RATIO)
-        # Step 3: post-compress boost
         voice = voice + _VOICE_BOOST_DB
         # Step 4: LUFS-proxy → broadcast-consistent perceived loudness across videos
         voice = _normalize_to_lufs_proxy(voice, _LUFS_TARGET_DBFS)
@@ -173,7 +170,6 @@ class AudioVolumeFixer:
 
     def _mix_audio(self, voice: AudioSegment, music: AudioSegment) -> AudioSegment:
         """Mix voice and music. Final mixed output is true-peak limited."""
-        # Ensure music is same length as voice
         if len(music) < len(voice):
             music = music * (len(voice) // len(music) + 1)
         music = music[:len(voice)]

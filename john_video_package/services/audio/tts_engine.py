@@ -251,7 +251,6 @@ def _resolve_explicit_voice(voice) -> str | None:
     """
     if voice is None:
         return None
-    # Try enum map first (VoiceOption)
     from john_video_package.core.models import VoiceOption as _VO
     _ENUM_MAP = {
         _VO.CHRISTOPHER: "en-US-ChristopherNeural",
@@ -260,11 +259,9 @@ def _resolve_explicit_voice(voice) -> str | None:
     }
     if isinstance(voice, _VO):
         return _ENUM_MAP.get(voice, "en-US-ChristopherNeural")
-    # Plain string: normalise and look up
     key = str(voice).strip().lower()
     if not key:
         return None
-    # Direct alias hit
     if key in _VOICE_ALIAS_MAP:
         return _VOICE_ALIAS_MAP[key]
     # Already a full provider ID (e.g. "en-US-ChristopherNeural")
@@ -417,7 +414,6 @@ def _equal_power_append(base: AudioSegment, segment: AudioSegment, xfade_ms: int
     base_arr = base_arr[:min_len]
     seg_arr  = seg_arr[:min_len]
 
-    # Equal-power envelope
     t = np.linspace(0.0, 1.0, min_len // n_channels, endpoint=False)
     gain_out = np.cos(t * (np.pi / 2.0))
     gain_in  = np.sin(t * (np.pi / 2.0))
@@ -427,12 +423,10 @@ def _equal_power_append(base: AudioSegment, segment: AudioSegment, xfade_ms: int
     gain_out = gain_out[:min_len]
     gain_in  = gain_in[:min_len]
 
-    # Blend and clip to int16 range
     blended = (base_arr * gain_out + seg_arr * gain_in)
     max_val = float(2 ** (8 * sample_width - 1) - 1)
     blended = np.clip(blended, -max_val, max_val).astype(np.int16)
 
-    # Re-wrap as AudioSegment
     import array as _array
     blended_seg = base._spawn(
         _array.array(base.array_type, blended),
@@ -588,8 +582,6 @@ def _inject_natural_pauses_and_breath(audio: AudioSegment, text: str) -> AudioSe
             if try_breath and random.random() < _BREATH_PROB:
                 result = result + _build_breath_segment()
 
-    # Append remainder
-    # Append remainder
     if prev_ms < audio_duration_ms:
         remainder = audio[prev_ms:]
         result = _equal_power_append(result, remainder, _SPLICE_XFADE_MS)
@@ -742,7 +734,7 @@ class ProfessionalTTSEngine:
 
     async def generate_speech_with_timestamps(self, text: str, output_path: str, voice: str = None):
         """Generate speech with timestamps - FORCE GOOGLE TTS ONLY"""
-        logger.info("🎙️ Using Google TTS ONLY (Edge TTS disabled)")
+        logger.info(" Using Google TTS ONLY (Edge TTS disabled)")
 
         # Force Google TTS and skip Edge TTS entirely
         audio_path, timestamps = await self._generate_google_tts_with_timestamps(text, output_path, voice)
@@ -925,7 +917,7 @@ class ProfessionalTTSEngine:
     async def _generate_google_tts(self, text: str, output_path: str):
         """Generate TTS using Google TTS with Stage-2 post-processing."""
         try:
-            logger.info("🔊 Using Google TTS with immediate voice start")
+            logger.info(" Using Google TTS with immediate voice start")
 
             with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as temp_mp3:
                 temp_mp3_path = temp_mp3.name
@@ -958,7 +950,7 @@ class ProfessionalTTSEngine:
             os.unlink(temp_mp3_path)
 
             self._verify_audio_file(output_path)
-            logger.info(f"✅ Google TTS completed: {output_path}")
+            logger.info(f" Google TTS completed: {output_path}")
 
         except Exception as e:
             raise Exception(f"Google TTS error: {e}")
@@ -992,9 +984,8 @@ class ProfessionalTTSEngine:
             }
 
             openai_voice = openai_voice_mapping.get(voice, "alloy")
-            logger.info(f"🔊 Using OpenAI TTS voice: {openai_voice}")
+            logger.info(f" Using OpenAI TTS voice: {openai_voice}")
 
-            # Initialize OpenAI client
             client = openai.OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
 
             with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as temp_mp3:
@@ -1011,15 +1002,13 @@ class ProfessionalTTSEngine:
 
             await asyncio.get_event_loop().run_in_executor(None, _openai_save)
 
-            # Convert to WAV
             audio = AudioSegment.from_mp3(temp_mp3_path)
             audio.export(output_path, format="wav")
 
-            # Clean up
             os.unlink(temp_mp3_path)
 
             self._verify_audio_file(output_path)
-            logger.info(f"✅ OpenAI TTS completed: {output_path}")
+            logger.info(f" OpenAI TTS completed: {output_path}")
 
         except Exception as e:
             # Cache quota exhaustion so subsequent calls skip OpenAI immediately
@@ -1042,12 +1031,11 @@ class ProfessionalTTSEngine:
                     tts.save(temp_mp3.name)
                     temp_mp3_path = temp_mp3.name
 
-                # Convert MP3 to WAV
                 audio = AudioSegment.from_mp3(temp_mp3_path)
                 audio.export(output_path, format="wav")
                 os.unlink(temp_mp3_path)
 
-                logger.info(f"✅ Emergency audio created using Google TTS: {output_path}")
+                logger.info(f" Emergency audio created using Google TTS: {output_path}")
                 return
             except:
                 pass  # If even emergency Google TTS fails, continue to silent audio
@@ -1065,16 +1053,15 @@ class ProfessionalTTSEngine:
                 wav_file.setsampwidth(2)  # 2 bytes per sample
                 wav_file.setframerate(sample_rate)
 
-                # Generate silent audio
                 for i in range(num_samples):
                     value = 0
                     data = struct.pack('<h', value)
                     wav_file.writeframes(data)
 
-            logger.info(f"✅ Silent emergency audio created: {output_path}")
+            logger.info(f" Silent emergency audio created: {output_path}")
 
         except Exception as e:
-            logger.error(f"💥 Emergency audio failed: {e}")
+            logger.error(f" Emergency audio failed: {e}")
             # Last resort - create empty file
             open(output_path, 'w').close()
 

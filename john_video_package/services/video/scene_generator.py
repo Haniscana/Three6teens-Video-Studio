@@ -1,6 +1,5 @@
-# services/video/scene_generator.py
 """
-🎬 BATTLE-READY ENHANCED SCENE GENERATOR
+ BATTLE-READY ENHANCED SCENE GENERATOR
 Production scene generation with multiple rendering backends
 """
 
@@ -18,7 +17,6 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 
-# services/video/scene_generator.py
 
 
 
@@ -82,7 +80,7 @@ class SceneGenerator:
                              resolution: str = "1920x1080") -> str:
         """Generate enhanced video scene with medical themes"""
 
-        logger.info(f"🎬 Generating {style} scene: {topic} ({duration}s)")
+        logger.info(f" Generating {style} scene: {topic} ({duration}s)")
 
         try:
             # Determine medical theme
@@ -98,7 +96,7 @@ class SceneGenerator:
                 return await self._generate_color_scene(duration, topic, medical_theme, resolution)
 
         except Exception as e:
-            logger.error(f"💥 Scene generation failed: {e}")
+            logger.error(f" Scene generation failed: {e}")
             return await self._generate_fallback_scene(duration, resolution)
 
     def _detect_medical_theme(self, topic: str) -> str:
@@ -140,7 +138,7 @@ class SceneGenerator:
         ]
 
         await self._run_ffmpeg(cmd)
-        logger.info(f"✅ Generated dynamic medical scene: {medical_theme}")
+        logger.info(f" Generated dynamic medical scene: {medical_theme}")
         return str(output_path)
 
     async def _generate_text_scene(self, duration: float, topic: str,
@@ -229,16 +227,8 @@ class SceneGenerator:
         return animations.get(medical_theme, animations["general_medical"])
 
     def _add_medical_overlay(self, medical_theme: str) -> str:
-        """Add medical-themed overlay elements"""
-        # This would typically use actual overlay images
-        # For now, using simple drawtext for demonstration
-        symbols = {
-            "cardiac": "drawtext=text='❤':fontcolor=white@0.3:fontsize=120:x=100:y=100",
-            "neurology": "drawtext=text='🧠':fontcolor=white@0.3:fontsize=120:x=100:y=100",
-            "respiratory": "drawtext=text='🫁':fontcolor=white@0.3:fontsize=120:x=100:y=100",
-            "general_medical": "drawtext=text='⚕':fontcolor=white@0.3:fontsize=120:x=100:y=100"
-        }
-        return symbols.get(medical_theme, "")
+        """Return the medical-themed decorative overlay filter."""
+        return ""
 
     def _add_topic_text(self, topic: str, color: str) -> str:
         """Add topic text overlay"""

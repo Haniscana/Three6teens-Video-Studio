@@ -31,9 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict
 
-# ---------------------------------------------------------------------------
 # Data Structures
-# ---------------------------------------------------------------------------
 
 @dataclass
 class VisualIntent:
@@ -44,9 +42,7 @@ class VisualIntent:
     search_queries: List[str]
     avoid_terms: List[str] = field(default_factory=list)
     modality: str = "general"
-# ---------------------------------------------------------------------------
 # Core Engine
-# ---------------------------------------------------------------------------
 
 class VisualIntentEngine:
     """
@@ -58,9 +54,7 @@ class VisualIntentEngine:
         self._previous_emotion: Optional[str] = None
         self._previous_query: Optional[str] = None
 
-    # -----------------------------------------------------------------------
     # Emotion Detection
-    # -----------------------------------------------------------------------
 
     EMOTION_MAP: Dict[str, List[str]] = {
         "fear": ["danger", "risk", "warning", "deadly", "fatal"],
@@ -80,9 +74,7 @@ class VisualIntentEngine:
         best = max(scores, key=scores.get)
         return best if scores[best] > 0 else "neutral"
 
-    # -----------------------------------------------------------------------
     # Intent Classification
-    # -----------------------------------------------------------------------
     def _classify_intent(self, scene_type: str) -> str:
         return {
             "hook": "attention",
@@ -92,9 +84,7 @@ class VisualIntentEngine:
             "cta": "convert",
         }.get(scene_type, "inform")
 
-    # -----------------------------------------------------------------------
     # Visual Archetypes
-    # -----------------------------------------------------------------------
 
     VISUAL_ARCHETYPES = {
         "fear": ["scared person dark", "worried face close up"],
@@ -114,9 +104,7 @@ class VisualIntentEngine:
         "cta": ["bright", "high contrast"],
     }
 
-    # -----------------------------------------------------------------------
     # Psychology Layer
-    # -----------------------------------------------------------------------
 
     PSYCHOLOGY_TRIGGERS = {
         "curiosity": ["hidden truth", "what happens next"],
@@ -139,9 +127,7 @@ class VisualIntentEngine:
             return base
         return self.EMOTION_FLOW.get(self._previous_emotion, base)
 
-    # -----------------------------------------------------------------------
     # Direction-Driven Reasoning (Phase 1A)
-    # -----------------------------------------------------------------------
     # When SceneDirector has already reasoned about educational intent, these
     # tables/methods turn that reasoning into queries directly. No keyword
     # matching against scene text happens on this path — reasoning produces
@@ -241,7 +227,7 @@ class VisualIntentEngine:
 
         # FIX 1: Detect if this is a medical topic
         medical_keywords = [
-            # ============ MAJOR DISEASES & CONDITIONS - COMPLETE ============
+            # MAJOR DISEASES & CONDITIONS - COMPLETE
             "hiv", "human immunodeficiency virus", "hiv positive", "hiv negative", "hiv diagnosis", "hiv treatment",
             "hiv prevention", "prep", "pep", "antiretroviral therapy", "art", "hiv medication", "hiv management",
             "hiv cure research", "hiv vaccine", "hiv transmission", "hiv testing", "hiv counseling", "living with hiv",
@@ -613,7 +599,7 @@ class VisualIntentEngine:
             "throat related", "laryngo", "voice box related", "tracheo", "windpipe related",
 
 
-            # ============ SYMPTOMS & SIGNS - COMPLETE EXPANSION ============
+            # SYMPTOMS & SIGNS - COMPLETE EXPANSION
             "symptom", "sign", "clinical sign", "physical sign", "manifestation", "clinical manifestation",
             "presentation", "clinical presentation", "chief complaint", "presenting symptom", "presenting complaint",
             "primary symptom", "associated symptom", "constitutional symptom", "systemic symptom", "localizing symptom",
@@ -788,7 +774,7 @@ class VisualIntentEngine:
             "pruritus vulvae", "cholestatic pruritus", "liver disease itch", "uremic pruritus", "kidney disease itch",
             "hematologic pruritus", "polycythemia vera itch", "psychogenic pruritus", "neuropathic itch",
 
-            # ============ TREATMENTS & INTERVENTIONS - COMPLETE EXPANSION ============
+            # TREATMENTS & INTERVENTIONS - COMPLETE EXPANSION
             "treatment", "therapy", "therapeutic", "intervention", "management", "care", "medical care", "healthcare",
             "treatment plan", "treatment protocol", "treatment regimen", "treatment course", "treatment duration",
             "treatment response", "treatment outcome", "treatment success", "treatment failure", "treatment adherence",
@@ -2614,9 +2600,7 @@ class VisualIntentEngine:
 
         return list(dict.fromkeys(q.strip() for q in queries if q.strip()))
 
-    # -----------------------------------------------------------------------
     # LLM Enhancement (SAFE)
-    # -----------------------------------------------------------------------
 
     def _llm_enhance(self, scene: str, scene_type: str) -> Optional[VisualIntent]:
         if not self.llm:
@@ -2640,9 +2624,7 @@ class VisualIntentEngine:
         except Exception:
             return None
 
-    # -----------------------------------------------------------------------
     # MAIN API
-    # -----------------------------------------------------------------------
 
     def analyze(
             self,
@@ -2699,7 +2681,7 @@ class VisualIntentEngine:
         if queries:
             queries[0] = self._inject_open_loop(queries[0])
 
-        # 🔴 CRITICAL: update memory AFTER building queries
+        #  CRITICAL: update memory AFTER building queries
         self._previous_emotion = emotion
         self._previous_query = queries[0] if queries else None
 
@@ -2740,9 +2722,7 @@ class VisualIntentEngine:
         self._previous_emotion = None
         self._previous_query = None
 
-    # -----------------------------------------------------------------------
     # Enhancers
-    # -----------------------------------------------------------------------
 
     def _inject_pattern_interrupt(self, query: str, emotion: str) -> str:
         triggers = self.PSYCHOLOGY_TRIGGERS.get(emotion, [])

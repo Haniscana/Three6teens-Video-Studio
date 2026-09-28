@@ -29,16 +29,12 @@ from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Floating-point tolerance used throughout the module
-# ---------------------------------------------------------------------------
 _FLOAT_EPSILON: float = 1e-4          # gaps / overlaps smaller than this are corrected silently
 _DURATION_EPSILON: float = 1e-3       # tolerance for clip-vs-scene duration mismatch reporting
 
 
-# ===========================================================================
 # DATA CLASSES
-# ===========================================================================
 
 @dataclass
 class SceneEntry:
@@ -157,9 +153,7 @@ class AssemblyResult:
     warnings: List[str] = field(default_factory=list)
 
 
-# ===========================================================================
 # 1. build_timeline
-# ===========================================================================
 
 def build_timeline(
     scenes: List[Dict],
@@ -282,9 +276,7 @@ def _assert_no_gaps_or_overlaps(entries: List[SceneEntry]) -> None:
             )
 
 
-# ===========================================================================
 # 2. fix_clip_duration
-# ===========================================================================
 
 def fix_clip_duration(clip, target_duration: float):
     """Return a MoviePy clip that is EXACTLY ``target_duration`` seconds long.
@@ -333,7 +325,7 @@ def fix_clip_duration(clip, target_duration: float):
         return clip.subclip(0, target_duration)
 
     if clip_dur < target_duration:
-        # --- LOOP strategy ---------------------------------------------------
+        # LOOP strategy
         # Determine how many full copies we need, then concatenate and trim.
         copies_needed: int = math.ceil(target_duration / clip_dur)
         logger.debug(
@@ -343,7 +335,7 @@ def fix_clip_duration(clip, target_duration: float):
         looped = concatenate_videoclips([clip] * copies_needed)
         result = looped.subclip(0, target_duration)
     else:
-        # --- TRIM strategy ---------------------------------------------------
+        # TRIM strategy
         logger.debug(
             "fix_clip_duration: trimming clip %.3fs → %.3fs",
             clip_dur, target_duration,
@@ -361,9 +353,7 @@ def fix_clip_duration(clip, target_duration: float):
     return result
 
 
-# ===========================================================================
 # 3. validate_timeline
-# ===========================================================================
 
 def validate_timeline(
     timeline: Timeline,
@@ -393,18 +383,14 @@ def validate_timeline(
         return report
 
     for entry in timeline.scenes:
-        # ------------------------------------------------------------------
         # Check 1: zero / negative duration
-        # ------------------------------------------------------------------
         if entry.duration <= 0:
             report.zero_duration.append(entry.scene_id)
             report._fail(
                 f"Scene '{entry.scene_id}' has non-positive duration {entry.duration:.6f}s."
             )
 
-        # ------------------------------------------------------------------
         # Check 2: missing clip
-        # ------------------------------------------------------------------
         if entry.scene_id not in clips:
             report.missing_clips.append(entry.scene_id)
             report._fail(
@@ -412,9 +398,7 @@ def validate_timeline(
             )
             continue  # can't check duration if clip doesn't exist
 
-        # ------------------------------------------------------------------
         # Check 3: clip duration vs scene duration
-        # ------------------------------------------------------------------
         clip = clips[entry.scene_id]
         clip_dur: Optional[float] = getattr(clip, "duration", None)
 
@@ -434,9 +418,7 @@ def validate_timeline(
                 f"Run fix_clip_duration() before assembly."
             )
 
-    # ------------------------------------------------------------------
     # Check 4: timeline gaps
-    # ------------------------------------------------------------------
     for i in range(1, len(timeline.scenes)):
         prev = timeline.scenes[i - 1]
         curr = timeline.scenes[i]
@@ -477,9 +459,7 @@ def _log_validation_report(report: ValidationReport) -> None:
         logger.warning("  WARN: %s", warn)
 
 
-# ===========================================================================
 # 4. assemble_video
-# ===========================================================================
 
 def assemble_video(
         timeline: Timeline,
@@ -528,9 +508,7 @@ def assemble_video(
     """
     result = AssemblyResult()
 
-    # ------------------------------------------------------------------
     # Dependency check
-    # ------------------------------------------------------------------
     try:
         from moviepy.editor import (  # noqa: PLC0415
             AudioFileClip,
@@ -542,9 +520,7 @@ def assemble_video(
         logger.error("assemble_video: %s", result.error)
         return result
 
-    # ------------------------------------------------------------------
     # Input validation
-    # ------------------------------------------------------------------
     if not timeline.scenes:
         result.error = "Timeline has no scenes."
         logger.error("assemble_video: %s", result.error)
@@ -570,15 +546,11 @@ def assemble_video(
             output_path = tmp.name
             tmp.close()
 
-    # ------------------------------------------------------------------
     # Determine output dimensions from the first clip
-    # ------------------------------------------------------------------
     first_clip = clips[timeline.scenes[0].scene_id]
     video_size: Tuple[int, int] = getattr(first_clip, "size", (1920, 1080))
 
-    # ------------------------------------------------------------------
     # Step 1: Place each scene clip at its absolute timeline position
-    # ------------------------------------------------------------------
     positioned_clips = []
 
     for entry in timeline.scenes:
@@ -607,12 +579,10 @@ def assemble_video(
             entry.scene_id, entry.start_time, entry.end_time,
         )
 
-    # ------------------------------------------------------------------
     # Step 2: Composite all clips — this is the freeze-bug prevention core.
     # CompositeVideoClip renders only the active clip at each frame
     # instead of seeking through a concatenated chain, eliminating the
     # decoder-stall freeze that concatenate_videoclips can produce.
-    # ------------------------------------------------------------------
     total_video_duration = timeline.intro_duration + timeline.total_duration
 
     composite = CompositeVideoClip(
@@ -621,9 +591,7 @@ def assemble_video(
         use_bgclip=True,
     ).set_duration(total_video_duration)
 
-    # ------------------------------------------------------------------
     # Step 3: Attach audio
-    # ------------------------------------------------------------------
     audio_synced = False
     try:
         audio_clip = AudioFileClip(audio_path)
@@ -641,9 +609,7 @@ def assemble_video(
         result.warnings.append(f"Audio attachment failed: {exc}")
         logger.warning("assemble_video: audio attachment failed — %s", exc)
 
-    # ------------------------------------------------------------------
     # Step 4: Burn subtitles anchored to timeline timestamps
-    # ------------------------------------------------------------------
     subtitles_burned = False
     if subtitles:
         subtitle_clips = _build_subtitle_clips(
@@ -658,9 +624,7 @@ def assemble_video(
             )
             subtitles_burned = True
 
-    # ------------------------------------------------------------------
     # Step 5: Write output
-    # ------------------------------------------------------------------
     try:
         composite.write_videofile(
             output_path,
@@ -680,9 +644,7 @@ def assemble_video(
         for clip in positioned_clips:
             _safe_close(clip)
 
-    # ------------------------------------------------------------------
     # Populate result
-    # ------------------------------------------------------------------
     result.success = True
     result.output_path = os.path.abspath(output_path)
     result.duration = total_video_duration
@@ -768,7 +730,7 @@ def _build_subtitle_clips(
                 text[:30], exc,
             )
 
-    logger.info(f"🔒 PATCH 4A: Created {len(text_clips)} subtitle clips (method=label)")
+    logger.info(f" PATCH 4A: Created {len(text_clips)} subtitle clips (method=label)")
     return text_clips
 
 
@@ -780,9 +742,7 @@ def _safe_close(clip) -> None:
         pass
 
 
-# ===========================================================================
 # 5. apply_transitions
-# ===========================================================================
 
 def apply_transitions(
     clips: List,
@@ -854,9 +814,7 @@ def apply_transitions(
     )
 
     if n > batch_size:
-        # ------------------------------------------------------------------
         # Batched xfade for large clip lists
-        # ------------------------------------------------------------------
         logger.info(
             "apply_transitions: %d clips exceed batch_size=%d — using batched xfade.",
             n, batch_size,
@@ -884,9 +842,7 @@ def apply_transitions(
         return [final]
 
     else:
-        # ------------------------------------------------------------------
         # Single-pass xfade
-        # ------------------------------------------------------------------
         result = _apply_xfade_single_pass(clips, transition_duration, concatenate_videoclips)
         return [result]
 
@@ -952,9 +908,7 @@ def _chunk_list(lst: List, size: int) -> List[List]:
     """Split ``lst`` into consecutive chunks of at most ``size`` elements."""
     return [lst[i : i + size] for i in range(0, len(lst), size)]
 
-# ===========================================================================
 # CLASS WRAPPER (for orchestrator compatibility)
-# ===========================================================================
 
 class TimelineEngine:
     """
@@ -994,9 +948,7 @@ class TimelineEngine:
     def apply_transitions(self, clips, duration=0.5):
         return apply_transitions(clips, transition_duration=duration)
 
-# ===========================================================================
 # Module-level convenience
-# ===========================================================================
 
 __all__ = [
     # Data classes

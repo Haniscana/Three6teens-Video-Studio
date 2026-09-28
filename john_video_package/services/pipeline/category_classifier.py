@@ -15,9 +15,7 @@ try:
 except ImportError:  # pragma: no cover - fallback if package-relative
     from .medical_ontology import all_known_organs, all_known_conditions
 
-# ---------------------------------------------------------------------------
 # Keyword maps — order matters: first match wins, so be specific first
-# ---------------------------------------------------------------------------
 
 _EXPLICIT_MEDICAL_KEYWORDS: List[str] = [
     "hiv", "aids", "cancer", "diabetes", "disease", "symptom", "treatment",
@@ -102,7 +100,6 @@ _CATEGORY_KEYWORDS: Dict[str, List[str]] = {
 CATEGORY_KEYWORDS = _CATEGORY_KEYWORDS  # public alias — single shared registry
 _FALLBACK_CATEGORY = "general"
 
-# ---------------------------------------------------------------------------
 # Word-boundary, plural-tolerant term matching — single shared implementation
 # for every `any(t in text for t in TERMS)` / `sum(1 for t in TERMS if t in
 # text)` substring check across category_classifier / scoring_engine /
@@ -111,7 +108,6 @@ _FALLBACK_CATEGORY = "general"
 # each term's own match behavior (a multi-word term like "night skyline"
 # still matches as a phrase) while requiring word boundaries, and tolerates
 # a trailing "s" either way so "wave"/"waves" match each other.
-# ---------------------------------------------------------------------------
 import functools as _functools
 
 
@@ -154,10 +150,8 @@ def detect_category(topic: str) -> str:
 
     return _FALLBACK_CATEGORY
 
-# ---------------------------------------------------------------------------
 # Shared registries — single source of truth, consumed by ValidationLayer,
 # ScoringEngine, and intelligent_orchestrator._classify_scene_category.
-# ---------------------------------------------------------------------------
 
 TOPIC_PASS_KEYWORDS: Dict[str, Set[str]] = {
     "spiritual": {
@@ -312,12 +306,10 @@ def category_hit_counts(text: str) -> Dict[str, int]:
     return {cat: word_match_count(text_lower, kws) for cat, kws in _CATEGORY_KEYWORDS.items()}
 
 
-# ---------------------------------------------------------------------------
 # Patch 4b — provider priority from the Scene Director's own `visual_modality`
 # instead of the static topic_category table. Closed 12-value enum; kept in
 # sync with SceneDirector._SYSTEM_PROMPT and intelligent_orchestrator's
 # _VIDEO_CAPABLE_MODALITIES (the same 4 values).
-# ---------------------------------------------------------------------------
 _DIRECTOR_MODALITIES: Set[str] = {
     "live_footage", "diagram", "medical_illustration", "medical_animation",
     "scientific_animation", "microscopy", "cgi", "infographic", "map",

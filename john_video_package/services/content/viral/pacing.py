@@ -29,7 +29,7 @@ _SPLIT_THRESHOLD = 4
 # Transition phrases that benefit from a blank line before them
 _TRANSITION_RE = re.compile(
     r'^(but |however,|yet |the truth |the reality |in reality |'
-    r'wait |here\'s the |this is why |so what |⚠️)',
+    r'wait |here\'s the |this is why |so what |)',
     re.IGNORECASE
 )
 

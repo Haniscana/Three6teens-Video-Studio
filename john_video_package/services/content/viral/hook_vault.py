@@ -73,7 +73,7 @@ class HookVault:
         self._primary = self._select_best(hooks)
         self._locked = True
 
-        logger.info(f"🔒 HookVault locked | topic='{topic}' | hook='{self._primary[:60]}…'")
+        logger.info(f" HookVault locked | topic='{topic}' | hook='{self._primary[:60]}…'")
         return self._primary
 
     def _select_best(self, hooks: List[str]) -> str:
@@ -141,7 +141,7 @@ class HookVault:
             return "\n".join(remaining).strip()
 
         # Hook not found at top — return script unchanged (guard() will fix later)
-        logger.warning("⚠️ HookVault.strip_hook: hook not found at script start — returning unchanged")
+        logger.warning(" HookVault.strip_hook: hook not found at script start — returning unchanged")
         return script
 
     def reattach(self, body: str) -> str:
@@ -161,7 +161,7 @@ class HookVault:
 
         if lines[first_content_idx].strip() != self._primary.strip():
             logger.warning(
-                "⚠️ HookVault.guard: hook was modified downstream — restoring.\n"
+                " HookVault.guard: hook was modified downstream — restoring.\n"
                 f"  Found   : '{lines[first_content_idx].strip()[:80]}'\n"
                 f"  Expected: '{self._primary[:80]}'"
             )

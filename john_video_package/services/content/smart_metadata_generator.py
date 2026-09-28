@@ -50,11 +50,9 @@ class SmartMetadataGenerator:
     def __init__(self):
         self._cached: Optional[Dict] = None
         self._used_title_sigs: set = set()   # dedup across same-session videos
-        logger.info("✅ SmartMetadataGenerator ready")
+        logger.info(" SmartMetadataGenerator ready")
 
-    # ──────────────────────────────────────────────────────────────────────────
     # CACHE API
-    # ──────────────────────────────────────────────────────────────────────────
 
     def set_cached_metadata(self, agent_result: Dict) -> None:
         """
@@ -66,16 +64,16 @@ class SmartMetadataGenerator:
         """
         missing = _REQUIRED_AGENT_KEYS - set(agent_result.keys())
         if missing:
-            logger.warning(f"⚠️ Agent result missing keys: {missing} — fallbacks will fire")
+            logger.warning(f" Agent result missing keys: {missing} — fallbacks will fire")
 
         self._cached = agent_result
-        logger.info(f"📦 Metadata cached | topic='{agent_result.get('topic', '?')}' "
+        logger.info(f" Metadata cached | topic='{agent_result.get('topic', '?')}' "
                     f"| tone='{agent_result.get('tone_used', '?')}'")
 
     def clear_cache(self) -> None:
         """Reset cache between videos when reusing the same instance."""
         self._cached = None
-        logger.info("🗑️ Metadata cache cleared")
+        logger.info(" Metadata cache cleared")
 
     def enrich_with_seo(
             self,
@@ -95,7 +93,7 @@ class SmartMetadataGenerator:
             try:
                 from seo_metadata_enricher import SEOMetadataEnricher
             except ImportError:
-                logger.error("❌ seo_metadata_enricher not found")
+                logger.error(" seo_metadata_enricher not found")
                 return {}
 
         enricher = SEOMetadataEnricher()
@@ -109,7 +107,7 @@ class SmartMetadataGenerator:
         )
         self._enriched = enriched
         logger.info(
-            "🎯 SEO enrichment complete | domain=%s | seo_score=%.1f",
+            " SEO enrichment complete | domain=%s | seo_score=%.1f",
             enriched.get("domain", "?"),
             enriched.get("seo_score", 0.0),
         )
@@ -142,9 +140,7 @@ class SmartMetadataGenerator:
             "subdomain": enriched.get("subdomain", ""),
         }
 
-    # ──────────────────────────────────────────────────────────────────────────
     # PUBLIC INTERFACE
-    # ──────────────────────────────────────────────────────────────────────────
 
     def generate_unique_title(
         self,
@@ -177,11 +173,11 @@ class SmartMetadataGenerator:
                 sig = re.sub(r"[^\w]", "", title.lower())
                 if sig not in self._used_title_sigs:
                     self._used_title_sigs.add(sig)
-                    logger.info(f"🎯 Agent title: '{title}'")
+                    logger.info(f" Agent title: '{title}'")
                     return title
 
             # All agent titles already used — fall through to rule-based
-            logger.warning("⚠️ All agent titles already used — falling back to rule-based")
+            logger.warning(" All agent titles already used — falling back to rule-based")
 
         return self._rule_based_title(topic, video_duration)
 
@@ -194,7 +190,7 @@ class SmartMetadataGenerator:
         """Return AI-generated description if cached, else rule-based."""
         if self._cached and self._cached.get("description"):
             desc = self._cached["description"].strip()
-            logger.info("📄 Using agent description")
+            logger.info(" Using agent description")
             return desc
 
         return self._rule_based_description(topic, script_content, video_duration)
@@ -203,7 +199,7 @@ class SmartMetadataGenerator:
         """Return AI-generated tags if cached, else rule-based."""
         if self._cached and self._cached.get("tags"):
             tags = [t.strip() for t in self._cached["tags"] if t.strip()]
-            logger.info(f"🏷️ Agent tags ({len(tags)}): {tags[:5]}")
+            logger.info(f" Agent tags ({len(tags)}): {tags[:5]}")
             return tags[:15]   # YouTube allows up to 500 chars / ~15 tags
 
         return self._rule_based_tags(topic)
@@ -228,7 +224,7 @@ class SmartMetadataGenerator:
             sub = sub or "Simply Explained"
             grabber = grabber or "WATCH NOW"
 
-            logger.info(f"🖼️ Agent thumbnail: '{main}' / '{sub}' / '{grabber}'")
+            logger.info(f" Agent thumbnail: '{main}' / '{sub}' / '{grabber}'")
             return {
                 "main_title":        main,
                 "subtitle":          sub,
@@ -244,9 +240,7 @@ class SmartMetadataGenerator:
             "attention_grabber": "MUST WATCH",
         }
 
-    # ──────────────────────────────────────────────────────────────────────────
     # RULE-BASED FALLBACKS
-    # ──────────────────────────────────────────────────────────────────────────
 
     def _rule_based_title(self, topic: str, duration: float) -> str:
         clean = " ".join(topic.split()).title()
@@ -282,11 +276,11 @@ class SmartMetadataGenerator:
         preview = (clean_script[:220] + "…") if len(clean_script) > 220 else clean_script
 
         return (
-            f"📚 {topic.title()} — Full Breakdown\n\n"
+            f" {topic.title()} — Full Breakdown\n\n"
             f"{preview}\n\n"
-            f"⏱️ VIDEO LENGTH: {dur_str}\n\n"
-            f"🔔 Subscribe for more honest, evidence-based content!\n\n"
-            f"⚠️ Educational purposes only. "
+            f"⏱ VIDEO LENGTH: {dur_str}\n\n"
+            f" Subscribe for more honest, evidence-based content!\n\n"
+            f" Educational purposes only. "
             f"Always consult a qualified professional for advice specific to your situation.\n\n"
             f"#{re.sub(r'[^a-zA-Z0-9]', '', topic.title())} #Educational #Guide"
         )
@@ -305,9 +299,7 @@ class SmartMetadataGenerator:
                 tags.append(t)
         return tags
 
-    # ──────────────────────────────────────────────────────────────────────────
     # INTERNAL HELPERS
-    # ──────────────────────────────────────────────────────────────────────────
 
     @staticmethod
     def _clean_thumb(text: str) -> str:

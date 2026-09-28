@@ -60,9 +60,7 @@ def patch_file(filepath, patches):
         print(f"  Restored from backup\n")
         return False
 
-# ---------------------------------------------------------------------------
 # BUG 1 — Add compose_thumbnail to ProfessionalThumbnailComposer
-# ---------------------------------------------------------------------------
 # The method is inserted just before the closing of the class — the marker is
 # the last method _render_word_glow, followed by the blank line and the next
 # class definition separator comment.
@@ -181,7 +179,7 @@ COMPOSE_METHOD = '''\
 
             _elapsed_ms = (_time.perf_counter() - _t0) * 1000
             logger.info(
-                "compose_thumbnail: ✅ %s (%.0f ms) | provider=%s emotion=%s",
+                "compose_thumbnail:  %s (%.0f ms) | provider=%s emotion=%s",
                 _filename, _elapsed_ms, image_provider, _emotion,
             )
             return str(_out_path), {"generation_time_ms": _elapsed_ms}
@@ -215,22 +213,20 @@ thumbnail_patches = [
     ),
 ]
 
-# ---------------------------------------------------------------------------
 # BUG 2 — Unicode-safe exception handler in intelligent_orchestrator.py
-# ---------------------------------------------------------------------------
 
 orchestrator_patches = [
     (
         "BUG2-unicode-safe-handler",
 
         "        except Exception as e:\n"
-        "            logger.error(f\"💥 Pipeline execution failed: {e}\")\n"
+        "            logger.error(f\" Pipeline execution failed: {e}\")\n"
         "            import traceback\n"
         "            traceback.print_exc()\n"
         "            return await self._handle_enhanced_pipeline_failure(e, pipeline_state, topic, max_retries)\n",
 
         "        except Exception as e:\n"
-        "            logger.error(f\"💥 Pipeline execution failed: {e}\")\n"
+        "            logger.error(f\" Pipeline execution failed: {e}\")\n"
         "            try:\n"
         "                import traceback as _tb\n"
         "                _tb.print_exc()\n"
@@ -249,22 +245,22 @@ orchestrator_patches = [
         "BUG2-unicode-safe-thumbnail-import",
 
         "        except ImportError as e:\n"
-        "            logger.error(f\"❌ Import error: {e}\")\n"
+        "            logger.error(f\" Import error: {e}\")\n"
         "            import traceback\n"
         "            traceback.print_exc()\n"
         "        except Exception as e:\n"
-        "            logger.error(f\"💥 Professional thumbnail generation failed: {e}\")\n"
+        "            logger.error(f\" Professional thumbnail generation failed: {e}\")\n"
         "            import traceback\n"
         "            traceback.print_exc()\n",
 
         "        except ImportError as e:\n"
-        "            logger.error(f\"❌ Import error: {e}\")\n"
+        "            logger.error(f\" Import error: {e}\")\n"
         "            try:\n"
         "                import traceback as _tb; _tb.print_exc()\n"
         "            except UnicodeDecodeError:\n"
         "                logger.error(\"(traceback unavailable — UnicodeDecodeError in formatter)\")\n"
         "        except Exception as e:\n"
-        "            logger.error(f\"💥 Professional thumbnail generation failed: {e}\")\n"
+        "            logger.error(f\" Professional thumbnail generation failed: {e}\")\n"
         "            try:\n"
         "                import traceback as _tb; _tb.print_exc()\n"
         "            except UnicodeDecodeError:\n"
@@ -275,9 +271,7 @@ orchestrator_patches = [
     ),
 ]
 
-# ---------------------------------------------------------------------------
 # Run patches
-# ---------------------------------------------------------------------------
 
 HERE = Path(__file__).parent
 

@@ -597,38 +597,38 @@ class SEOMetadataEnricher:
                 sections.append("")
 
         if timestamps:
-            sections.append("⏱️ VIDEO CHAPTERS:")
+            sections.append("⏱ VIDEO CHAPTERS:")
             for ts in timestamps:
                 sections.append(f"{ts['time']} - {ts['label']}")
             sections.append("")
 
         _cta_by_domain = {
-            "medical":       "🔔 Subscribe for accurate, evidence-based health content.\n"
-                             "💬 Share your experience in the comments.\n"
-                             "⚠️ Educational purposes only. Always consult a qualified healthcare professional.",
-            "finance":       "🔔 Subscribe for honest personal finance content.\n"
-                             "💬 What's your biggest money challenge? Comment below.\n"
-                             "⚠️ Educational purposes only. Not financial advice.",
-            "christian":     "🔔 Subscribe for faith-building content every week.\n"
-                             "🙏 Share this with someone who needs encouragement.",
-            "islamic":       "🔔 Subscribe for Islamic knowledge and reminders.\n"
-                             "🤲 Share this for the benefit of others.",
-            "buddhism":      "🔔 Subscribe for wisdom and mindfulness content.\n"
-                             "☮️ Share your insight in the comments.",
-            "spirituality":  "🔔 Subscribe for spiritual growth content.\n"
-                             "✨ Share with someone on their journey.",
-            "relationships": "🔔 Subscribe for real relationship advice.\n"
-                             "💬 What resonated most? Tell us below.",
-            "agriculture":   "🔔 Subscribe for practical farming tips.\n"
-                             "🌱 Share with a fellow farmer.",
-            "tech":          "🔔 Subscribe for plain-English tech content.\n"
-                             "💬 What tech topic should we cover next?",
-            "motivation":    "🔔 Subscribe for daily motivation.\n"
-                             "💪 Share this with someone who needs it.",
+            "medical":       " Subscribe for accurate, evidence-based health content.\n"
+                             " Share your experience in the comments.\n"
+                             " Educational purposes only. Always consult a qualified healthcare professional.",
+            "finance":       " Subscribe for honest personal finance content.\n"
+                             " What's your biggest money challenge? Comment below.\n"
+                             " Educational purposes only. Not financial advice.",
+            "christian":     " Subscribe for faith-building content every week.\n"
+                             " Share this with someone who needs encouragement.",
+            "islamic":       " Subscribe for Islamic knowledge and reminders.\n"
+                             " Share this for the benefit of others.",
+            "buddhism":      " Subscribe for wisdom and mindfulness content.\n"
+                             " Share your insight in the comments.",
+            "spirituality":  " Subscribe for spiritual growth content.\n"
+                             " Share with someone on their journey.",
+            "relationships": " Subscribe for real relationship advice.\n"
+                             " What resonated most? Tell us below.",
+            "agriculture":   " Subscribe for practical farming tips.\n"
+                             " Share with a fellow farmer.",
+            "tech":          " Subscribe for plain-English tech content.\n"
+                             " What tech topic should we cover next?",
+            "motivation":    " Subscribe for daily motivation.\n"
+                             " Share this with someone who needs it.",
         }
         sections.append(_cta_by_domain.get(domain,
-            "🔔 Subscribe for more content like this.\n"
-            "💬 Leave a comment with your biggest takeaway."
+            " Subscribe for more content like this.\n"
+            " Leave a comment with your biggest takeaway."
         ))
         sections.append("")
         sections.append(" ".join(hashtags[:10]))

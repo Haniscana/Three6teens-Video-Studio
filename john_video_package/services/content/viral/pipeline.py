@@ -81,7 +81,7 @@ class VideoPipeline:
         self.updater   = StrategyUpdater()
         self.store     = LearningStore()
 
-        logger.info("✅ VideoPipeline initialised")
+        logger.info(" VideoPipeline initialised")
 
     # ── Main entry point ───────────────────────────────────────────────────────
 
@@ -126,7 +126,7 @@ class VideoPipeline:
             )
             if loaded.get("content"):
                 preloaded_script = loaded["content"]
-                logger.info(f"📄 Pre-loaded script from: {loaded['source']}")
+                logger.info(f" Pre-loaded script from: {loaded['source']}")
 
         agent_result = await self.agent.generate(
             topic=topic,
@@ -141,7 +141,7 @@ class VideoPipeline:
         if preloaded_script:
             agent_result["script"] = preloaded_script
             agent_result["clean_script"] = self.agent._strip_visual_cues(preloaded_script)
-            logger.info("📄 Using disk script + agent hooks/metadata")
+            logger.info(" Using disk script + agent hooks/metadata")
 
         # ── Stage 2: Lock hook ───────────────────────────────────────────────
         logger.info("▶ Stage 2 — locking hook")
@@ -203,7 +203,7 @@ class VideoPipeline:
                 performance_data=video_performance_data,
             )
 
-        logger.info(f"✅ Pipeline complete | words={word_count} | score={best_score} | hook locked ✓")
+        logger.info(f" Pipeline complete | words={word_count} | score={best_score} | hook locked ")
 
         return {
             "final_script":   final_script,
@@ -235,7 +235,7 @@ class VideoPipeline:
         insights = self.analyzer.analyze(metrics)
         strategy = self.updater.update(insights)
 
-        logger.info(f"📊 Strategy loaded: {strategy}")
+        logger.info(f" Strategy loaded: {strategy}")
         return strategy
 
     def _run_learning_loop(
@@ -261,4 +261,4 @@ class VideoPipeline:
             "word_count":   len(script.split()),
         }
         self.store.add(entry)
-        logger.info(f"📚 Learning store updated | insights={insights}")
+        logger.info(f" Learning store updated | insights={insights}")

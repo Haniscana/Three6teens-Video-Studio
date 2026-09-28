@@ -32,9 +32,7 @@ class EnhancedSubtitleComposer:
             'emergency', 'doctor', 'hospital', 'health', 'wellness'
         }
 
-    # -----------------------------------------
     # Main render method
-    # -----------------------------------------
     def add_beautiful_subtitles(
         self,
         frame: np.ndarray,
@@ -86,9 +84,7 @@ class EnhancedSubtitleComposer:
 
         return frame
 
-    # -----------------------------------------
     # Internal helpers
-    # -----------------------------------------
     def _calculate_font_scale(self, text: str, frame_width: int) -> float:
         base_scale = self.base_font_scale
         if len(text) > 100:

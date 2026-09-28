@@ -23,25 +23,19 @@ class SceneAnalyzer:
         self.transition_words = ["then", "next", "after", "later"]
         self.emphasis_words = ["very", "extremely", "serious", "critical"]
 
-    # ---------------------------
     # STEP 1: Split script
-    # ---------------------------
     def split_into_scenes(self, script: str) -> List[str]:
         sentences = re.split(r'[.!?]', script)
         return [s.strip() for s in sentences if s.strip()]
 
-    # ---------------------------
     # STEP 2: Detect scene type
-    # ---------------------------
     def detect_scene_type(self, text: str) -> str:
         for category, words in self.patterns.items():
             if any(word in text.lower() for word in words):
                 return category
         return "general"
 
-    # ---------------------------
     # STEP 3: Detect narrative role
-    # ---------------------------
     def detect_role(self, text: str, index: int) -> str:
         text_lower = text.lower()
 
@@ -56,9 +50,7 @@ class SceneAnalyzer:
 
         return "statement"
 
-    # ---------------------------
     # STEP 4: Detect emotion/tone
-    # ---------------------------
     def detect_tone(self, text: str) -> str:
         text_lower = text.lower()
 
@@ -73,9 +65,7 @@ class SceneAnalyzer:
 
         return "neutral"
 
-    # ---------------------------
     # STEP 5: Assign importance
-    # ---------------------------
     def assign_importance(self, scene_type: str, role: str) -> str:
         if role == "hook":
             return "high"
@@ -95,9 +85,7 @@ class SceneAnalyzer:
                 return part
         return "general"
 
-    # ---------------------------
     # MAIN ANALYSIS
-    # ---------------------------
     def analyze_scene(self, text: str, index: int) -> Dict:
         scene_type = self.detect_scene_type(text)
         role = self.detect_role(text, index)
@@ -115,9 +103,7 @@ class SceneAnalyzer:
             "body_part": body_part
         }
 
-    # ---------------------------
     # FULL SCRIPT PROCESS
-    # ---------------------------
     def process_script(self, script: str) -> List[Dict]:
         scenes = self.split_into_scenes(script)
 

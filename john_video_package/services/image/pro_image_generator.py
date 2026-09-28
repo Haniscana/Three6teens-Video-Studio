@@ -21,9 +21,8 @@ class ProImageGenerator:
 
     async def generate_background(self, topic: str, output_path: str, width: int = 1920, height: int = 1080) -> str:
         """Generate background image quickly"""
-        logger.info(f"🎨 Generating background for: {topic}")
+        logger.info(f" Generating background for: {topic}")
 
-        # Ensure output directory exists
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
         # Try each source quickly

@@ -35,9 +35,7 @@ class YouTubeUploader:
         self.account = account  # e.g. "default", "channel2", "channel3"
         self.service = None
 
-    # ──────────────────────────────────────────────────────────────────────────
     # PUBLIC
-    # ──────────────────────────────────────────────────────────────────────────
 
     async def upload_video(
         self,
@@ -60,7 +58,7 @@ class YouTubeUploader:
         # ── Title ─────────────────────────────────────────────────────────────
         if not title or not title.strip():
             title = self._fallback_title(topic)
-            logger.warning(f"⚠️ No title supplied — using fallback: '{title}'")
+            logger.warning(f" No title supplied — using fallback: '{title}'")
         else:
             title = title.strip()
             if len(title) > 60:
@@ -69,16 +67,16 @@ class YouTubeUploader:
         # ── Tags ──────────────────────────────────────────────────────────────
         if not tags:
             tags = self._fallback_tags(topic)
-            logger.warning("⚠️ No tags supplied — using fallback tags")
+            logger.warning(" No tags supplied — using fallback tags")
         tags = [t for t in tags if t.strip()][:10]
 
         # ── Description ───────────────────────────────────────────────────────
         if not description or not description.strip():
-            description = f"📚 {topic}\n\n🔔 Subscribe for more!\n\n⚠️ Educational purposes only."
+            description = f" {topic}\n\n Subscribe for more!\n\n Educational purposes only."
 
-        logger.info(f"📤 Uploading | title='{title}' ({len(title)}/60) | tags={tags[:3]}…")
+        logger.info(f" Uploading | title='{title}' ({len(title)}/60) | tags={tags[:3]}…")
         video_id = await self._upload_file(video_path, title, description, tags, category_id)
-        logger.info(f"✅ Uploaded: https://youtube.com/watch?v={video_id}")
+        logger.info(f" Uploaded: https://youtube.com/watch?v={video_id}")
         return video_id
 
     async def upload_thumbnail(self, video_id: str, thumbnail_path: str) -> bool:
@@ -86,22 +84,20 @@ class YouTubeUploader:
         try:
             await self._ensure_service()
             if not os.path.exists(thumbnail_path):
-                logger.error(f"❌ Thumbnail not found: {thumbnail_path}")
+                logger.error(f" Thumbnail not found: {thumbnail_path}")
                 return False
 
             media = MediaFileUpload(thumbnail_path, mimetype="image/jpeg")
             self.service.thumbnails().set(
                 videoId=video_id, media_body=media
             ).execute()
-            logger.info("✅ Thumbnail uploaded")
+            logger.info(" Thumbnail uploaded")
             return True
         except Exception as e:
-            logger.error(f"❌ Thumbnail upload failed: {e}")
+            logger.error(f" Thumbnail upload failed: {e}")
             return False
 
-    # ──────────────────────────────────────────────────────────────────────────
     # INTERNAL
-    # ──────────────────────────────────────────────────────────────────────────
 
     async def _ensure_service(self):
         if self.service is None:
@@ -110,7 +106,7 @@ class YouTubeUploader:
                 self.API_SERVICE_NAME, self.API_VERSION,
                 credentials=creds, cache_discovery=False
             )
-            logger.info("✅ YouTube API service ready")
+            logger.info(" YouTube API service ready")
 
     async def _authenticate(self):
         import pickle
@@ -118,13 +114,13 @@ class YouTubeUploader:
         # resolved from environment variables (see .env) — never hardcoded
         # here and never assumed to live inside the repository.
         logger.info(
-            f"🔐 uploader account={self.account}"
+            f" uploader account={self.account}"
         )
         # must_exist=False: a brand-new channel legitimately has no token
         # file yet on its very first run — the OAuth flow below creates it.
         token_file = get_token_path(self.account, must_exist=False)
         logger.info(
-            f"🔐 Using token file: {token_file}"
+            f" Using token file: {token_file}"
         )
 
         creds = None
@@ -134,7 +130,7 @@ class YouTubeUploader:
                 with open(token_file, "rb") as f:
                     creds = pickle.load(f)
                 logger.info(
-                    f"✅ Loaded saved YouTube credentials "
+                    f" Loaded saved YouTube credentials "
                     f"for account={self.account}"
                 )
             except Exception as e:
@@ -144,7 +140,7 @@ class YouTubeUploader:
             if creds and creds.expired and creds.refresh_token:
                 try:
                     creds.refresh(Request())
-                    logger.info("✅ Token refreshed")
+                    logger.info(" Token refreshed")
                 except Exception:
                     creds = None
 
@@ -153,17 +149,17 @@ class YouTubeUploader:
                 flow = InstalledAppFlow.from_client_secrets_file(secrets, self.SCOPES)
                 creds = flow.run_local_server(
                     port=8080,
-                    authorization_prompt_message="🔐 Visit this URL to authorise: {url}",
-                    success_message="✅ Three6teens approved smile hehehehehe  — you may close this window.",
+                    authorization_prompt_message=" Visit this URL to authorise: {url}",
+                    success_message=" Three6teens approved smile hehehehehe  — you may close this window.",
                     open_browser=True,
                 )
-                logger.info("✅ New YouTube authorisation completed")
+                logger.info(" New YouTube authorisation completed")
 
             try:
                 with open(token_file, "wb") as f:
                     pickle.dump(creds, f)
                 logger.info(
-                    f"✅ Credentials saved for "
+                    f" Credentials saved for "
                     f"account={self.account}"
                 )
             except Exception as e:
@@ -217,7 +213,7 @@ class YouTubeUploader:
         while response is None:
             status, response = request.next_chunk()
             if status:
-                logger.info(f"📊 Upload progress: {int(status.progress() * 100)}%")
+                logger.info(f" Upload progress: {int(status.progress() * 100)}%")
 
         return response["id"]
 

@@ -56,9 +56,7 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Hard-coded lifestyle / non-medical reject signals
-# ---------------------------------------------------------------------------
 _LIFESTYLE_SIGNALS = frozenset({
     "smiling", "smile", "laughing", "laugh", "happy", "happiness",
     "office", "business", "corporate", "meeting", "conference",
@@ -216,9 +214,7 @@ class ValidationLayer:
         self._known_conditions = all_known_conditions()
 
 
-    # ------------------------------------------------------------------ #
-    # Public API                                                           #
-    # ------------------------------------------------------------------ #
+    # Public API
 
     def validate(
             self,
@@ -370,11 +366,9 @@ class ValidationLayer:
         avoid_terms = avoid_terms or []
         expected_asset_types = expected_asset_types or []
 
-        # ──────────────────────────────────────────────────────────────────
         # GATE -2 — STRUCTURAL/METADATA HARD REJECTS (merged from EligibilityGate;
         # field names below use the canonical AssetNormalizer schema, not the
         # AssetCandidate attribute names the original rules used).
-        # ──────────────────────────────────────────────────────────────────
         _a = asset or {}
         if not _a.get("asset_id") or not _a.get("source"):
             return False, "malformed_metadata"
@@ -401,7 +395,6 @@ class ValidationLayer:
             if _avoid_lower and word_match(text, _avoid_lower):
                 return False, "prohibited_subject"
 
-        # ──────────────────────────────────────────────────────────────────
         # GATE -1 — UNSUPPORTED MEDIA (Phase 1A, Invariant 3/6)
         # ValidationLayer is the policy owner for media suitability, but it
         # never determines media type itself -- it only consumes the
@@ -409,7 +402,6 @@ class ValidationLayer:
         # media_classifier.py. No URL/MIME inspection happens here.
         # Applies before topic routing: an unsupported file is unsupported
         # regardless of topic category.
-        # ──────────────────────────────────────────────────────────────────
         _media_type = (asset.get("media_type") if asset else None) or MediaType.UNKNOWN
         if _media_type not in (MediaType.IMAGE, MediaType.VIDEO, MediaType.SVG):
             logger.debug(
@@ -418,11 +410,9 @@ class ValidationLayer:
             )
             return False, "unsupported_media"
 
-        # ──────────────────────────────────────────────────────────────────
         # GATE 0 — NON-MEDICAL TOPIC FAST-TRACK
         # For non-medical topics, use topic-specific pass logic instead of
         # the medical keyword gates. Medical accuracy is irrelevant here.
-        # ──────────────────────────────────────────────────────────────────
         if topic_category != "medical":
             # Video fast-pass: all non-clearly-irrelevant videos pass
             if asset and asset.get("type") == "video":
@@ -471,12 +461,10 @@ class ValidationLayer:
             # Default pass for non-medical
             return True, ""
 
-        # ──────────────────────────────────────────────────────────────────
         # GATE 1 — VIDEO FAST-PASS
         # Videos from Pexels/Pixabay are pre-scoped by search query.
         # Rejecting them via ontology checks causes the 0-video failure.
         # Only hard-reject videos that are lifestyle-dominated.
-        # ──────────────────────────────────────────────────────────────────
         if asset and asset.get("type") == "video":
             # Hard lifestyle reject (beach, vacation, party, etc.)
             if not self._lifestyle_filter(text):
@@ -511,7 +499,7 @@ class ValidationLayer:
                     )
                     return True, ""
 
-                # 🔥 ROOT-CAUSE FIX (bypass #3): _anatomical_check() matches
+                #  ROOT-CAUSE FIX (bypass #3): _anatomical_check() matches
                 # organs/conditions from ANY system, so it can never be used
                 # as a positive-relevance signal once a specific system has
                 # been resolved — it would let e.g. "liver anatomy" pass an
@@ -541,18 +529,16 @@ class ValidationLayer:
             logger.debug("VIDEO fast-pass | modality=%s title='%s'", modality, asset.get("title", "")[:50])
             return True, ""
 
-        # ──────────────────────────────────────────────────────────────────
         # GATE 2 — MEDICAL CONTEXT OVERRIDE (images)
         # If asset text contains clear medical/clinical signals, pass it.
         # Avoids ~3100 anatomical rejects on real-world stock images.
-        # ──────────────────────────────────────────────────────────────────
         _MEDICAL_CONTEXT_WORDS = {
             "doctor", "patient", "hospital", "clinic", "treatment",
             "medical", "nurse", "healthcare", "physician", "clinical",
             "surgery", "procedure", "therapy", "examination", "care",
             "diagnostic", "stethoscope", "ward", "emergency", "operating",
         }
-        # 🔥 ROOT-CAUSE FIX (bypass #1): this override must not apply to a
+        #  ROOT-CAUSE FIX (bypass #1): this override must not apply to a
         # strict diagram scene once a specific system has been resolved —
         # otherwise ANY asset mentioning generic medical wording (e.g.
         # "doctor", "hospital") satisfies a resolved-system diagram scene
@@ -570,9 +556,7 @@ class ValidationLayer:
             logger.debug("PASS [medical_context_override] text_snippet='%s'", text[:60])
             return True, ""
 
-        # ──────────────────────────────────────────────────────────────────
         # CLINICAL / GENERAL MODALITY — relaxed gate for stock imagery
-        # ──────────────────────────────────────────────────────────────────
         if modality in ("clinical", "general"):
             # Hard reject: pure lifestyle
             if not self._lifestyle_filter(text):
@@ -618,9 +602,7 @@ class ValidationLayer:
             logger.debug("PASS [default_clinical_general] modality=%s text='%s'", modality, text[:60])
             return True, ""
 
-        # ──────────────────────────────────────────────────────────────────
         # DIAGRAM MODALITY — strict ontology validation
-        # ──────────────────────────────────────────────────────────────────
 
         # Lifestyle filter
         if not self._lifestyle_filter(text):
@@ -655,7 +637,7 @@ class ValidationLayer:
 
         return True, ""
 
-    # ---- Check 1: System Match -------------------------------------------
+    # Check 1: System Match
     def _system_check(
             self, text: str, intent_system: str,
             required_terms: Optional[List[str]] = None,
@@ -664,9 +646,9 @@ class ValidationLayer:
     ) -> bool:
         """
         Check if asset system matches intent system or is compatible.
-        🔥 FIX: Added clinical/general override for medical B-roll.
+         FIX: Added clinical/general override for medical B-roll.
 
-        🔥 ROOT-CAUSE FIX (bypass #2): the clinical/general override below,
+         ROOT-CAUSE FIX (bypass #2): the clinical/general override below,
         and the "fallback: allow medical context" branch further down, both
         let generic medical wording (doctor/patient/hospital/medical/...)
         substitute for real system-specific anatomical evidence. That is
@@ -678,7 +660,7 @@ class ValidationLayer:
         that one combination only; every other combination (clinical/general
         modality, or an unresolved/unknown system) keeps the exact prior
         behavior.
-        🔥 FIX: Unknown-to-ontology candidates are no longer rejected outright
+         FIX: Unknown-to-ontology candidates are no longer rejected outright
         when the scene's own required_terms (already-computed, scene-specific
         evidence — same source _anatomical_check uses) positively match the
         candidate text. This does not touch the explicit-compatible or
@@ -703,10 +685,8 @@ class ValidationLayer:
         """
         _diagram_strict = (modality == "diagram" and intent_system != "unknown")
 
-        # -----------------------------------
         # CLINICAL / GENERAL OVERRIDE
         # Allows medical B-roll (doctor, patient, hospital) without strict system match
-        # -----------------------------------
         if intent_system != "unknown" and not _diagram_strict:
             clinical_keywords = [
                 "doctor", "patient", "hospital", "clinic", "treatment",
@@ -769,7 +749,7 @@ class ValidationLayer:
 
         asset_systems = _detect_asset_systems(text)
 
-        # 🔥 UNKNOWN INTENT FIX
+        #  UNKNOWN INTENT FIX
         if intent_system == "unknown":
             medical_hits = sum(
                 1 for q in _MEDICAL_QUALIFIERS
@@ -786,7 +766,7 @@ class ValidationLayer:
             if any(is_system_forbidden(intent_system, asys) for asys in asset_systems):
                 return False
 
-            # 🔥 SAFETY-AWARE RESCUE: distinguish a strongly-evidenced
+            #  SAFETY-AWARE RESCUE: distinguish a strongly-evidenced
             # conflicting system (>=2 distinct organ/condition terms matched
             # for that system — real, independent confirmation) from a
             # weakly-evidenced one (exactly 1 term, often the system's own
@@ -830,7 +810,7 @@ class ValidationLayer:
         return _required_terms_rescue() or _semantic_signal_rescue()
 
 
-    # ---- Check 2: Anatomical Validation ----------------------------------
+    # Check 2: Anatomical Validation
 
     def _anatomical_check(self, text: str, intent: Dict) -> bool:
         """
@@ -855,7 +835,7 @@ class ValidationLayer:
             if phrase in text or re.search(rf"\b{re.escape(cond)}\b", text):
                 return True
 
-        # 🔥 CRITICAL FIX: allow REAL medical visuals
+        #  CRITICAL FIX: allow REAL medical visuals
         medical_hits = sum(
             1 for q in _MEDICAL_QUALIFIERS
             if re.search(rf"\b{re.escape(q)}\b", text)
@@ -876,7 +856,7 @@ class ValidationLayer:
 
         # return TRUE = reject
         return count > 3 and medical_hits == 0
-    # ---- Check 3: Forbidden Check ----------------------------------------
+    # Check 3: Forbidden Check
 
     def _forbidden_check(self, text: str, intent_system: str) -> bool:
         """
@@ -896,7 +876,7 @@ class ValidationLayer:
                     return True  # reject
         return False  # no forbidden term found
 
-    # ---- Check 4: Lifestyle Filter ---------------------------------------
+    # Check 4: Lifestyle Filter
 
     def _lifestyle_filter_for_category(self, text: str, topic_category: str) -> bool:
         """

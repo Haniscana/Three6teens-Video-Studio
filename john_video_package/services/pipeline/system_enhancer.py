@@ -38,9 +38,7 @@ class SystemEnhancer:
         self.use_transformer = use_transformer
         self._transformer = None
 
-        # ----------------------------
         # SYNONYM MAP (expand as needed)
-        # ----------------------------
         self.synonyms = {
             "heart attack": ["myocardial_infarction", "cardiac_event"],
             "stroke": ["cerebrovascular_accident"],
@@ -52,9 +50,7 @@ class SystemEnhancer:
             "pregnancy complication": ["placental_abruption", "preeclampsia"],
         }
 
-    # ------------------------------------------------------------
     # PUBLIC API
-    # ------------------------------------------------------------
 
     def refine_system(self, intent: Dict, raw_text: str, topic: str = "") -> Dict:
         """
@@ -97,9 +93,7 @@ class SystemEnhancer:
             "distribution": merged
         }
 
-    # ------------------------------------------------------------
     # LEXICAL SCAN (STRICT MATCH)
-    # ------------------------------------------------------------
 
     def _lexical_scan(self, text: str) -> Dict[str, float]:
         text = text.lower()
@@ -121,9 +115,7 @@ class SystemEnhancer:
 
         return scores
 
-    # ------------------------------------------------------------
     # SYNONYM SCAN (FUZZY LAYER)
-    # ------------------------------------------------------------
 
     def _synonym_scan(self, text: str) -> Dict[str, float]:
         text = text.lower()
@@ -136,9 +128,7 @@ class SystemEnhancer:
 
         return scores
 
-    # ------------------------------------------------------------
     # MERGE STRATEGY (CLINICAL WEIGHTING)
-    # ------------------------------------------------------------
 
     def _merge_scores(self, att, lex, syn):
         merged = {}
@@ -154,9 +144,7 @@ class SystemEnhancer:
 
         return merged
 
-    # ------------------------------------------------------------
     # SAFETY CONSTRAINTS (STRICT MODE)
-    # ------------------------------------------------------------
 
     def _apply_safety_constraints(self, intent, scores):
         """
@@ -172,9 +160,7 @@ class SystemEnhancer:
 
         return scores
 
-    # ------------------------------------------------------------
     # FINAL SELECTION
-    # ------------------------------------------------------------
 
     def _select_best(self, base_system: str, scores: Dict[str, float]):
 
@@ -194,9 +180,7 @@ class SystemEnhancer:
 
         return best, confidence
 
-    # ------------------------------------------------------------
     # OPTIONAL TRANSFORMER OVERRIDE (SAFE FALLBACK)
-    # ------------------------------------------------------------
 
     def _transformer_override(self, text, scores, current, conf):
         try:

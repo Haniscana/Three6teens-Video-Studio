@@ -43,9 +43,7 @@ from john_video_package.services.thumbnail.thumbnail_scorer import ThumbnailScor
 # ── .env loading — delegated to the centralized loader ─────────────────────
 from john_video_package.config.env_loader import load_environment
 load_environment()
-# ============================================================================
 # LOGGING
-# ============================================================================
 
 def _build_logger(
     log_dir: Optional[Path] = None,
@@ -78,9 +76,7 @@ def _build_logger(
 logger = _build_logger()
 
 
-# ============================================================================
 # UTILITIES
-# ============================================================================
 
 def stable_hash(value: str, modulo: Optional[int] = None) -> int:
     """MD5-based deterministic integer hash — stable across Python processes."""
@@ -104,9 +100,7 @@ def _atomic_write(path: Path, data: Any) -> None:
         tmp.unlink(missing_ok=True)
 
 
-# ============================================================================
 # DATA MODELS
-# ============================================================================
 
 class Emotion(str, Enum):
     FEAR       = "fear"
@@ -220,9 +214,7 @@ class PerformanceRecord:
 ImageSelectionResult = Dict[str, Any]
 
 
-# ============================================================================
 # MODULE 1 — NICHE DETECTOR
-# ============================================================================
 
 class NicheDetector:
     """Classify topic → niche.  Topic matches weight 2×, script matches 1×."""
@@ -285,9 +277,7 @@ class NicheDetector:
         return detected
 
 
-# ============================================================================
 # MODULE 2 — HOOK ENGINE
-# ============================================================================
 
 class HookEngine:
     """
@@ -480,9 +470,7 @@ class HookEngine:
         return text
 
 
-# ============================================================================
 # MODULE 3 — THUMBNAIL STRATEGY
-# ============================================================================
 
 class ThumbnailStrategy:
     """
@@ -535,9 +523,7 @@ class ThumbnailStrategy:
         return concepts
 
 
-# ============================================================================
 # MODULE 4 — IMAGE PROVIDERS
-# ============================================================================
 
 class ImageProvider(ABC):
     """Abstract base for all image API backends."""
@@ -726,9 +712,7 @@ class ImageProviderSelector:
         return None, "none"
 
 
-# ============================================================================
 # MODULE 4b — MULTI-SOURCE IMAGE FETCHER
-# ============================================================================
 
 class MultiSourceImageFetcher:
     """
@@ -806,9 +790,7 @@ class MultiSourceImageFetcher:
         )
 
 
-# ============================================================================
 # MODULE 4c — IMAGE RELEVANCE FILTER
-# ============================================================================
 
 class ImageRelevanceFilter:
     """
@@ -902,7 +884,7 @@ class ImageRelevanceFilter:
             )
             return None
 
-        logger.info("ImageRelevanceFilter | ✅ score=%d source=%s url=%s",
+        logger.info("ImageRelevanceFilter |  score=%d source=%s url=%s",
                     best_score, best.source, best.url)
         return {"url": best.url, "score": best_score,
                 "reason": best_reason, "source": best.source}
@@ -951,9 +933,7 @@ class ImageRelevanceFilter:
         return score, "; ".join(parts) or "no_signals"
 
 
-# ============================================================================
 # MODULE 5 — SCORING ENGINE
-# ============================================================================
 
 class ScoringEngine:
     """Score thumbnail hook text for click-through potential."""
@@ -1028,9 +1008,7 @@ class ScoringEngine:
         return concept
 
 
-# ============================================================================
 # MODULE 6 — SELECTION ENGINE
-# ============================================================================
 
 class SelectionEngine:
     """Rank and select thumbnails with normalised confidence scores."""
@@ -1069,9 +1047,7 @@ class SelectionEngine:
         ]
 
 
-# ============================================================================
 # MODULE 7 — CTR OPTIMIZER  (heuristic, adaptive, ML-ready)
-# ============================================================================
 
 class CTROptimizer:
     """
@@ -1219,9 +1195,7 @@ class CTROptimizer:
         _atomic_write(self._memory_file, self._memory)
 
 
-# ============================================================================
 # MODULE 8 — METADATA LOGGER
-# ============================================================================
 
 class MetadataLogger:
     """Atomic, append-safe JSON performance log with cross-restart persistence."""
@@ -1279,9 +1253,7 @@ class MetadataLogger:
         _atomic_write(self._log_file, [asdict(r) for r in self._records])
 
 
-# ============================================================================
 # MODULE 9 — PROFESSIONAL THUMBNAIL COMPOSER  (OpenCV renderer)
-# ============================================================================
 
 class ProfessionalThumbnailComposer:
     """
@@ -1358,7 +1330,6 @@ class ProfessionalThumbnailComposer:
         """
         h, w, _ = img.shape
 
-        # Create a copy for the overlay
         overlay = img.copy()
 
         if zone == "left":
@@ -1579,7 +1550,6 @@ class ProfessionalThumbnailComposer:
         """
         h, w, _ = img.shape
 
-        # Create a copy for the overlay
         overlay = img.copy()
 
         if zone == "left":
@@ -1621,7 +1591,7 @@ class ProfessionalThumbnailComposer:
     def _render_modern_text(self, img, concept):
         import cv2
 
-        text = self._clean_text(concept.main_text)  # 🔥 ADD THIS LINE
+        text = self._clean_text(concept.main_text)  #  ADD THIS LINE
         lines = self._split_text_hierarchy(text)
         style = self._choose_text_style(text)
 
@@ -1652,7 +1622,6 @@ class ProfessionalThumbnailComposer:
             cv2.putText(img, line, (x + 4, y + 4),
                         font, scale, (0, 0, 0), thickness + 2, cv2.LINE_AA)
 
-            # Main text
             color = style["primary"] if i == 0 else style["accent"]
             cv2.putText(img, line, (x, y),
                         font, scale, color, thickness, cv2.LINE_AA)
@@ -1832,7 +1801,7 @@ class ProfessionalThumbnailComposer:
         if not faces:
             return "bottom"
 
-        # 🔥 Expand face regions (padding)
+        #  Expand face regions (padding)
         padded_faces = []
         for f in faces:
             pad_w = int(f["w"] * 0.6)
@@ -1846,10 +1815,10 @@ class ProfessionalThumbnailComposer:
                 "cy": f["cy"]
             })
 
-        # 🔥 Determine average vertical face position
+        #  Determine average vertical face position
         avg_y = sum(f["cy"] for f in faces) / len(faces)
 
-        # 🔥 Zone decision
+        #  Zone decision
         if avg_y > self.HEIGHT * 0.6:
             return "top"
 
@@ -2185,7 +2154,7 @@ class ProfessionalThumbnailComposer:
 
             _elapsed_ms = (_time.perf_counter() - _t0) * 1000
             logger.info(
-                "compose_thumbnail: ✅ %s (%.0f ms) | provider=%s emotion=%s",
+                "compose_thumbnail:  %s (%.0f ms) | provider=%s emotion=%s",
                 _filename, _elapsed_ms, image_provider, _emotion,
             )
             return str(_out_path), {"generation_time_ms": _elapsed_ms}
@@ -2194,9 +2163,7 @@ class ProfessionalThumbnailComposer:
             logger.error("compose_thumbnail: pipeline failed — %s", _exc)
             return None, {"generation_time_ms": 0.0}
 
-# ============================================================================
 # PIPELINE ORCHESTRATOR — PROFESSIONAL THUMBNAIL ENGINE
-# ============================================================================
 
 class ProfessionalThumbnailEngine:
     """
@@ -2453,20 +2420,20 @@ class ProfessionalThumbnailEngine:
 
             concept = ThumbnailConcept(
                 main_text=clean_text,
-                emotion=self._infer_emotion_from_text(text),  # 🔥 dynamic
+                emotion=self._infer_emotion_from_text(text),  #  dynamic
                 position="center",
                 font_scale=2.5,
                 overlay_strength=0.4,
                 variation_index=1,
                 hook=text,
-                color_hex=None,  # ✅ FIXED
+                color_hex=None,  #  FIXED
                 seed=seed,
             )
 
-            # ✅ LOAD IMAGE
+            #  LOAD IMAGE
             img = cv2.imread(image_path)
 
-            # ✅ FACE DATA (SAFE)
+            #  FACE DATA (SAFE)
             face_data = self.face_detector.analyze_image(image_path) or {}
 
             if img is None:
@@ -2480,17 +2447,17 @@ class ProfessionalThumbnailEngine:
 
             composed = bg.copy()
 
-            # ✅ CORE PIPELINE
+            #  CORE PIPELINE
             composed = self._composer._apply_dark_overlay(composed, concept)
             composed = self._composer._apply_clahe_contrast(composed)
             composed = self._composer._render_context_overlay(composed, text, concept)
 
-            # ✅ PASS FACE DATA
+            #  PASS FACE DATA
             self._composer._face_data = face_data
 
             composed = self._composer._apply_focus_blur(composed, concept)
 
-            # 🔥 INTELLIGENT TEXT RENDERING (FIXED)
+            #  INTELLIGENT TEXT RENDERING (FIXED)
             if concept.emotion in ["fear", "urgency"]:
                 composed = self._composer._render_text_with_stroke(composed, concept)
             else:
@@ -2499,7 +2466,7 @@ class ProfessionalThumbnailEngine:
                 else:
                     composed = self._composer._render_text_with_stroke(composed, concept)
 
-            # 🔥 OPTIONAL STYLE ELEMENTS
+            #  OPTIONAL STYLE ELEMENTS
             if random.random() < 0.3:
                 composed = self._composer._render_attention_anchor(composed, concept)
 
@@ -2508,7 +2475,7 @@ class ProfessionalThumbnailEngine:
 
             composed = self._composer._apply_vignette(composed, concept)
 
-            # ✅ SAVE OUTPUT
+            #  SAVE OUTPUT
             slug = re.sub(r"[^\w]", "_", text)[:30]
             filename = f"{slug}_{seed % 9999:04d}_thumb.jpg"
             out_path = self._composer.output_dir / filename
@@ -2523,7 +2490,7 @@ class ProfessionalThumbnailEngine:
                 logger.error("_create_thumbnail: imwrite failed → %s", out_path)
                 return None
 
-            logger.info("_create_thumbnail: ✅ %s", filename)
+            logger.info("_create_thumbnail:  %s", filename)
             return str(out_path)
 
         except Exception as exc:
@@ -2574,16 +2541,16 @@ class ProfessionalThumbnailEngine:
         # ── STEP 1 — fetch background images ─────────────────────────────────
         images = self._get_background_images(topic, niche)
 
-        # 🔥 FIX 5 — Handle 403 / empty image failures with fallback
+        #  FIX 5 — Handle 403 / empty image failures with fallback
         if not images:
-            print("⚠️ No images from API — using fallback local images")
+            print(" No images from API — using fallback local images")
             # Try fallback local images
             fallback_dir = Path("assets/used_images")
             if fallback_dir.exists():
                 import glob
                 images = glob.glob(str(fallback_dir / "*"))
                 images = [str(p) for p in images if p.lower().endswith(('.jpg', '.png', '.jpeg'))]
-                print(f"✅ Found {len(images)} fallback images")
+                print(f" Found {len(images)} fallback images")
 
             if not images:
                 return None
@@ -2599,14 +2566,14 @@ class ProfessionalThumbnailEngine:
 
         top_hooks = [h[0] for h in ranked_hooks[:3]]
 
-        # 🔥 FIX 2 — Filter hooks for relevance
+        #  FIX 2 — Filter hooks for relevance
         filtered_hooks = [h for h in top_hooks if self._is_hook_relevant(h, topic)]
 
         if not filtered_hooks:
-            print("⚠️ No relevant hooks found — using all hooks as fallback")
+            print(" No relevant hooks found — using all hooks as fallback")
             filtered_hooks = top_hooks  # fallback
 
-        print(f"✅ Filtered hooks: {filtered_hooks}")
+        print(f" Filtered hooks: {filtered_hooks}")
 
         # 3. Score images + hooks
         scored_candidates: List[Dict[str, Any]] = []
@@ -2630,12 +2597,12 @@ class ProfessionalThumbnailEngine:
             for hook_text in filtered_hooks:
                 hook_score = self.hook_scorer.score_hook(hook_text)
 
-                # 🔥 FIX 3 — Penalize generic hooks
+                #  FIX 3 — Penalize generic hooks
                 hook_lower = hook_text.lower()
                 for generic in self.GENERIC_PHRASES:
                     if generic in hook_lower:
                         hook_score -= 1.5
-                        print(f"⚠️ Penalized generic hook: '{hook_text}' (-1.5)")
+                        print(f" Penalized generic hook: '{hook_text}' (-1.5)")
                         break
 
                 final_score = self.thumbnail_scorer.score_thumbnail(
@@ -2666,9 +2633,9 @@ class ProfessionalThumbnailEngine:
 
         top_candidates = filtered_candidates
 
-        # 🔥 FIX 4 — Handle empty output (betrayal case)
+        #  FIX 4 — Handle empty output (betrayal case)
         if not top_candidates:
-            print("⚠️ No scored candidates — fallback triggered")
+            print(" No scored candidates — fallback triggered")
             # Create emergency fallback candidate
             if images:
                 emergency_candidate = {
@@ -2699,8 +2666,8 @@ class ProfessionalThumbnailEngine:
 
         # ── STEP 3 — backward-compatible return ──────────────────────────────
         if not thumbnails:
-            # 🔥 FIX 4 — Final fallback: create gradient thumbnail with topic
-            print("⚠️ No thumbnails created — creating emergency gradient thumbnail")
+            #  FIX 4 — Final fallback: create gradient thumbnail with topic
+            print(" No thumbnails created — creating emergency gradient thumbnail")
             emergency_text = f"{topic[:25].upper()} NOW"
             emergency_thumb = self._create_emergency_thumbnail(emergency_text)
             if emergency_thumb:
@@ -2747,7 +2714,6 @@ class ProfessionalThumbnailEngine:
             composed = self._composer._render_accent_bar(composed, concept)
             composed = self._composer._apply_vignette(composed, concept)
 
-            # Save
             slug = re.sub(r"[^\w]", "_", text)[:30]
             filename = f"emergency_{slug}_{seed % 9999:04d}.jpg"
             out_path = self._composer.output_dir / filename
@@ -2781,9 +2747,7 @@ class ProfessionalThumbnailEngine:
         return self._metadata_logger.dataset_size
 
 
-# ============================================================================
 # PUBLIC API — UNIFIED THUMBNAIL GENERATOR
-# ============================================================================
 
 class UnifiedThumbnailGenerator:
     """
@@ -2835,7 +2799,7 @@ class UnifiedThumbnailGenerator:
             composed = self._composer._render_context_overlay(composed, text, concept)
             composed = self._composer._apply_focus_blur(composed, concept)
 
-            # ✅ ONLY ONE TEXT RENDER (NO DUPLICATES)
+            #  ONLY ONE TEXT RENDER (NO DUPLICATES)
             if emotion in ["curiosity", "hope"]:
                 composed = self._composer._render_modern_text(composed, concept)
             else:
@@ -2851,7 +2815,6 @@ class UnifiedThumbnailGenerator:
 
             composed = self._composer._apply_vignette(composed, concept)
 
-            # Save
             slug = re.sub(r"[^\w]", "_", text)[:30]
             filename = f"{slug}_{seed % 9999:04d}_thumb.jpg"
             out_path = self._composer.output_dir / filename
@@ -2903,9 +2866,7 @@ class UnifiedThumbnailGenerator:
         return self._engine.dataset_size
 
 
-# ============================================================================
 # EXAMPLE USAGE
-# ============================================================================
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)

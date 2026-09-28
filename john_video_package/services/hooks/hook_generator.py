@@ -16,9 +16,7 @@ class HookGenerator:
         with open(repo_path, "r", encoding="utf-8") as f:
             self.repo = json.load(f)
 
-    # ---------------------------
-    # 🔍 Detect topic type
-    # ---------------------------
+    #  Detect topic type
     def detect_topic_type(self, topic: str) -> str:
         t = topic.lower()
 
@@ -33,9 +31,7 @@ class HookGenerator:
 
         return "general"
 
-    # ---------------------------
-    # 🧠 Clean topic
-    # ---------------------------
+    #  Clean topic
     def _normalize_topic(self, topic: str) -> str:
         topic = topic.lower().strip()
 
@@ -53,9 +49,7 @@ class HookGenerator:
 
         return topic.upper()
 
-    # ---------------------------
-    # 🎯 Smart templates
-    # ---------------------------
+    #  Smart templates
     def _get_templates(self, topic_type: str) -> List[str]:
 
         if topic_type == "medical":
@@ -90,9 +84,7 @@ class HookGenerator:
             "STOP DOING THIS",
         ]
 
-    # ---------------------------
-    # ⚡ Power prefix (controlled)
-    # ---------------------------
+    #  Power prefix (controlled)
     def _inject_power(self, hook: str) -> str:
         power_words = self.repo.get("power_words", [])
         if random.random() < 0.4:
@@ -100,17 +92,13 @@ class HookGenerator:
             return f"{word}: {hook}"
         return hook
 
-    # ---------------------------
-    # 🧼 Clean grammar
-    # ---------------------------
+    #  Clean grammar
     def _clean_hook(self, hook: str) -> str:
         hook = re.sub(r"\s+", " ", hook)
         hook = hook.replace("  ", " ")
         return hook.strip().upper()
 
-    # ---------------------------
-    # 🚫 Remove bad patterns
-    # ---------------------------
+    #  Remove bad patterns
     def _is_bad_hook(self, hook: str) -> bool:
         bad_patterns = [
             "ABOUT MAKE",
@@ -120,9 +108,7 @@ class HookGenerator:
 
         return any(p in hook for p in bad_patterns)
 
-    # ---------------------------
-    # 🚀 MAIN GENERATOR
-    # ---------------------------
+    #  MAIN GENERATOR
     def generate_hooks(self, topic: str, max_hooks: int = 8) -> List[str]:
         topic_clean = self._normalize_topic(topic)
         topic_type = self.detect_topic_type(topic)

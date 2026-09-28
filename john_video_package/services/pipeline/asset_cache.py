@@ -96,7 +96,6 @@ class AssetCache:
         Download asset to cache
         Returns local path if successful, None otherwise
         """
-        # Check cache first
         cached = self.get_cached_asset(url, source, media_type)
         if cached:
             return cached
@@ -132,7 +131,7 @@ class AssetCache:
                         }
                         self._save_metadata()
 
-                        # 🔥 ADD VALIDATION HERE
+                        #  ADD VALIDATION HERE
                         if local_path.exists():
                             file_size = local_path.stat().st_size
                             if file_size < 10240:  # Less than 10KB is corrupted
@@ -146,7 +145,7 @@ class AssetCache:
                                 local_path.unlink()
                                 return None
 
-                        logger.info(f"✅ Downloaded: {local_path.name}")
+                        logger.info(f" Downloaded: {local_path.name}")
                         return local_path
                     else:
                         logger.error(f"Download failed {url}: {response.status}")

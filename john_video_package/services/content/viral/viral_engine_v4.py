@@ -52,7 +52,7 @@ _PROFILES = {
         "type": "medical",
         "intent": "risk_awareness",
         "emotion": "concern",
-        "interrupt": "⚠️ Here's what most people don't know —",
+        "interrupt": " Here's what most people don't know —",
         "language_subs": {
             r'\bantibodies\b': "antibodies (your body's defense signals)",
             r'\bseroconversion\b': "seroconversion (when antibodies first appear in the blood)",
@@ -148,7 +148,7 @@ class ViralEngineV4:
 
         # Skip all enhancement if strategy says preserve
         if strategy and strategy.get("preserve_style"):
-            logger.info("✅ ViralEngineV4: preserve_style active — skipping enhancement")
+            logger.info(" ViralEngineV4: preserve_style active — skipping enhancement")
             return body
 
         body = self._inject_pattern_interrupts(body, profile, strategy)
