@@ -147,3 +147,5 @@ test_*.py
 *_test.py
 john_video_package/services/thumbnail/test_phase1.py
 john_video_package/services/thumbnail/thumbnail_pipeline_tester.py
+
+john_video_package/services/content/.llm_model_registry.json
