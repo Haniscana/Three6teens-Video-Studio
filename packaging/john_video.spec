@@ -63,10 +63,6 @@ hiddenimports = [
     # Hugging Face tokenizers
     *collect_submodules("tokenizers"),
 
-    # Transformers is imported dynamically by optional pipeline components.
-    # The BART model itself is NOT bundled.
-    *collect_submodules("transformers"),
-
     # Google OAuth / YouTube
     "googleapiclient",
     "googleapiclient.discovery",
