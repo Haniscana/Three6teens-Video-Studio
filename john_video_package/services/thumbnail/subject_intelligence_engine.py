@@ -1,5 +1,5 @@
 # subject_intelligence_engine.py
-# Complete rewritten file with all patches applied
+# Subject intelligence engine.
 
 """
 Subject Intelligence Engine — Semantic Expansion Layer
@@ -90,7 +90,7 @@ logger = logging.getLogger(__name__)
 # (402/404) -- OpenRouter's free catalog rotates often. "openrouter/free" goes first:
 # it's OpenRouter's own router that auto-picks a currently-live free model instead of
 # a slug that can rot, so this cascade should survive future rotations better than a
-# fixed list alone. Two currently-live named models follow as a fallback.
+# list alone. Two currently-live named models follow as a fallback.
 _LLM_MODEL_CASCADE = [
     "openrouter/free",
     "qwen/qwen3.8-27b:free",
@@ -137,7 +137,7 @@ class SubjectIntelligenceEngine:
         base_url: Optional[str] = None,
         timeout_seconds: int = 10,
     ) -> None:
-        # Phase 1 fix: the previous version picked _api_key and _base_url from two
+        # The previous version picked _api_key and _base_url from two
         # INDEPENDENT env-var checks instead of tracking which key was actually
         # selected. If only GROK_API_KEY was set (no OPENROUTER_API_KEY, no
         # XAI_API_KEY), _base_url still resolved to OpenRouter -- sending the Grok

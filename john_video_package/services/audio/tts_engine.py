@@ -156,7 +156,7 @@ _PAUSE_ELLIPSIS_MS     = 200   # "..." — dramatic emphasis
 _PAUSE_JITTER_MS       = 60    # ±random jitter per pause for naturalness
 
 # ── Stage-2: Breath simulation constants ─────────────────────────────────────
-_BREATH_PROB           = 0.12  # PATCH: reduced from 0.30 — high values caused mid-word silence artifacts
+_BREATH_PROB           = 0.12  # reduced from 0.30 — high values caused mid-word silence artifacts
 _BREATH_DURATION_MS    = 120   # subtle breath length
 _BREATH_VOLUME_DB      = -38   # very quiet — not creepy, just present
 
@@ -173,7 +173,7 @@ _VOICE_POOLS = {
         "en-US-DavisNeural",         # modern, intelligent
         "en-AU-WilliamNeural",       # measured, credible
     ],
-    # FORENSIC FIX: Previous patch added the comment but left Ryan at position 0.
+    # Keep Ryan out of position 0 when constructing the voice list.
     # Christopher is now truly first; Ryan is position 1 so cooldown rotation applies.
     "spiritual": [
         "en-US-ChristopherNeural",
@@ -210,7 +210,7 @@ _VOICE_POOLS = {
 _voice_recent_uses: dict = {}  # voice_name → last-used call counter
 _voice_call_counter: int = 0
 _VOICE_COOLDOWN_CALLS = 3      # don't reuse same voice within N generate_speech calls
-# ── PATCH 1-2: Canonical voice alias map ─────────────────────────────────────
+# Canonical voice alias map.
 # Maps user-facing aliases (strings, VoiceOption values) → provider voice IDs.
 # This is the SINGLE source of truth. Category router MUST NOT override an
 # explicitly requested voice.
@@ -237,7 +237,7 @@ _VOICE_ALIAS_MAP: dict = {
     "connor":       "en-IE-ConnorNeural",
 }
 
-# Per-voice failure cooldown cache: voice_id → expiry_epoch_seconds (PATCH 4)
+# Per-voice failure cooldown cache: voice_id -> expiry_epoch_seconds.
 _voice_failure_cache: dict = {}   # {voice_id: expiry_timestamp}
 _VOICE_FAILURE_COOLDOWN_S = 120   # 2-minute cooldown per failed voice
 
@@ -252,13 +252,9 @@ def _resolve_explicit_voice(voice) -> str | None:
     if voice is None:
         return None
     from john_video_package.core.models import VoiceOption as _VO
-    _ENUM_MAP = {
-        _VO.CHRISTOPHER: "en-US-ChristopherNeural",
-        _VO.BRIAN:       "en-GB-RyanNeural",
-        _VO.EMMA:        "en-GB-LibbyNeural",
-    }
     if isinstance(voice, _VO):
-        return _ENUM_MAP.get(voice, "en-US-ChristopherNeural")
+        key = voice.value.strip().lower()
+        return _VOICE_ALIAS_MAP.get(key, "en-US-ChristopherNeural")
     key = str(voice).strip().lower()
     if not key:
         return None
@@ -271,7 +267,7 @@ def _resolve_explicit_voice(voice) -> str | None:
 
 
 def _is_voice_on_cooldown(voice_id: str) -> bool:
-    """PATCH 4: Return True if voice_id is in the failure cooldown window."""
+    """ Return True if voice_id is in the failure cooldown window."""
     import time as _time
     expiry = _voice_failure_cache.get(voice_id)
     if expiry is None:
@@ -285,7 +281,7 @@ def _is_voice_on_cooldown(voice_id: str) -> bool:
 
 
 def _mark_voice_failed(voice_id: str) -> None:
-    """PATCH 4: Put voice_id into cooldown for _VOICE_FAILURE_COOLDOWN_S seconds."""
+    """ Put voice_id into cooldown for _VOICE_FAILURE_COOLDOWN_S seconds."""
     import time as _time
     _voice_failure_cache[voice_id] = _time.monotonic() + _VOICE_FAILURE_COOLDOWN_S
     logger.warning(f"[TTS-COOLDOWN] Voice {voice_id} marked failed — cooldown {_VOICE_FAILURE_COOLDOWN_S}s")
@@ -308,7 +304,7 @@ def _infer_voice_category(text: str) -> str:
 def _select_best_voice(text: str, requested_voice_str: str = None) -> str:
     """
     Pick best voice from pool for text category.
-    PATCH 2: If requested_voice_str is set (explicit user request), it is
+     If requested_voice_str is set (explicit user request), it is
     returned directly — category routing is SKIPPED entirely.
     Rotation/cooldown logic applies only to category-routed voices.
     """
@@ -377,10 +373,10 @@ def _build_breath_segment() -> AudioSegment:
         from pydub.generators import WhiteNoise
         breath = WhiteNoise().to_audio_segment(duration=_BREATH_DURATION_MS)
         breath = low_pass_filter(breath,
-                                 700)  # FORENSIC FIX: narrower LP (was 800Hz) — less broadband static, more "air" character
+                                 700)  # Use a narrower LP (previously 800Hz) to reduce broadband static and retain more "air" character.
         breath = breath + _BREATH_VOLUME_DB
         breath = breath.fade_in(40).fade_out(
-            80)  # FORENSIC FIX: longer fades (was 30/60) — mimics natural exhalation curve
+            80)  # Use longer fades to better match a natural exhalation curve.
         return breath
     except Exception:
         return AudioSegment.silent(duration=_BREATH_DURATION_MS)  # silence always safer than a bad noise burst
@@ -514,7 +510,7 @@ def _inject_natural_pauses_and_breath(audio: AudioSegment, text: str) -> AudioSe
     _MIN_SLICE_MS = 350
 
     # Crossfade length for each splice (ms).
-    # FORENSIC ROOT CAUSE: pydub's + operator uses crossfade=0 (hard cut).
+    # ROOT CAUSE: pydub's + operator uses crossfade=0 (hard cut).
     # A hard cut on a non-zero waveform sample creates a click/pop artifact.
     # For a 5-min script this produces ~195 hard cuts = ~195 potential glitch points.
     # A 10 ms crossfade is inaudible as a pause change but eliminates the click.
@@ -525,8 +521,8 @@ def _inject_natural_pauses_and_breath(audio: AudioSegment, text: str) -> AudioSe
         target_ms = int((char_pos / total_chars) * audio_duration_ms)
         target_ms = max(prev_ms, min(target_ms, audio_duration_ms))
 
-        # ── PATCH: find nearest quiet region to avoid cutting mid-word ──
-        # FORENSIC FIX: wider probe (40ms vs 20ms) spans full pitch periods at low F0,
+        # Find the nearest quiet region to avoid cutting mid-word.
+        # A wider probe (40ms vs 20ms) spans full pitch periods at low F0,
         # preventing the scanner from landing inside a consonant closure.
         # Wider search window (±200ms vs ±120ms) handles cases where the proportional
         # estimate is off by >100ms on fast-spoken passages.
@@ -566,7 +562,7 @@ def _inject_natural_pauses_and_breath(audio: AudioSegment, text: str) -> AudioSe
 
         if target_ms > prev_ms:
             chunk = audio[prev_ms:target_ms]
-            # FORENSIC FIX: use equal-power crossfade instead of linear append
+            # Use equal-power crossfade instead of linear append.
             # to eliminate click artifacts at every splice point.
             result = _equal_power_append(result, chunk, _SPLICE_XFADE_MS)
             prev_ms = target_ms
@@ -575,7 +571,7 @@ def _inject_natural_pauses_and_breath(audio: AudioSegment, text: str) -> AudioSe
             if pause_ms > 0:
                 result = result + _build_natural_pause(pause_ms)
 
-            # FORENSIC FIX: breath inserted AFTER silence (was before).
+            # Insert the breath after the silence.
             # Placing breath after the gap means it cannot land at a splice boundary,
             # eliminating the case where a noise burst at a phoneme join resembles
             # microphone handling noise.
@@ -625,7 +621,7 @@ class ProfessionalTTSEngine:
 
     async def generate_speech(self, text: str, output_path: str, voice: VoiceOption) -> str:
         """
-        PATCH 1: Voice is threaded as the original user-supplied value through the
+         Voice is threaded as the original user-supplied value through the
         entire pipeline. _resolve_explicit_voice() handles all alias/enum resolution
         inside _generate_edge_tts — no silent override at this level.
         """
@@ -743,7 +739,7 @@ class ProfessionalTTSEngine:
 
     async def _generate_edge_tts(self, text: str, output_path: str, voice):
         """
-        PATCH 1+3+7: Strict voice contract + honest structured telemetry + staged failover.
+         Strict voice contract + honest structured telemetry + staged failover.
 
         Failover order:
           1. requested_voice (up to 2 attempts)
@@ -896,7 +892,7 @@ class ProfessionalTTSEngine:
         except Exception as _we:
             logger.warning("[TTS] Could not save word-boundary sidecar: %s", _we)
 
-        # ── PATCH 3: Structured telemetry log ─────────────────────────────────
+        # Structured telemetry log.
         logger.info(
             "[TTS-TELEMETRY] provider=edge "
             "requested_voice=%r "
@@ -1067,7 +1063,7 @@ class ProfessionalTTSEngine:
 
     def _verify_audio_file(self, file_path: str) -> None:
         """
-        PATCH 5 — Hardened validation. Raises on:
+        Hardened validation. Raises on:
           • missing file
           • file too small (< _TTS_VERIFY_MIN_BYTES)
           • pydub-unreadable / corrupted WAV

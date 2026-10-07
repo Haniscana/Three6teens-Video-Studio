@@ -126,6 +126,14 @@ def _keyword_overlap(img: Dict[str, Any], topic: str) -> float:
         return 1.0
     return sum(1 for w in words if w in text) / len(words)
 
+# Confusable subjects for anatomy topics: an image must match the topic's body part better than these.
+_ANATOMY_CONFUSABLES = ("a brain", "a heart", "lungs", "a kidney", "a liver", "a stomach",
+                        "the spine", "a skull", "a human eye", "an ear", "a hand", "a foot", "a knee")
+
+
+def _contrast_for(core: str) -> List[str]:
+    part = core.split()[0].lower() if core else ""
+    return [f"a photo of {c}" for c in _ANATOMY_CONFUSABLES if part not in c.split()]
 
 class ImageScoreV2:
     def __init__(self, clip: Optional[ClipRelevance] = None,
@@ -147,6 +155,7 @@ class ImageScoreV2:
             "subdomain": br.get("subdomain"),
             "targets": target_expressions(br),
             "kind": br.get("subject_kind", "people"),
+            "core": br.get("subject_core") or "",
             "clip_used": False,
         }
 
@@ -159,8 +168,12 @@ class ImageScoreV2:
             for im in ranked:
                 groups.setdefault(str(im.get("query_used") or "").strip(), []).append(im)
             for query, members in groups.items():
-                positives = [(query, 0.5), (topic, 0.5)] if query else [(topic, 1.0)]
-                res = self.clip.score([_path_of(m) for m in members], positives)
+                positives = [(topic, 1.0)]
+                contrast = None
+                if ctx["kind"] == "object" and ctx["core"].endswith(" anatomy"):
+                    positives = [(ctx["core"], 1.0)]
+                    contrast = _contrast_for(ctx["core"])
+                res = self.clip.score([_path_of(m) for m in members], positives, contrast=contrast)
                 for m in members:
                     r = res.get(_path_of(m))
                     if r:

@@ -99,10 +99,51 @@ class AssetIntelligenceLayer:
                 for term in MEDICAL_ONTOLOGY.get(intent_system, {}).get(field, [])
             )
         return any(re.search(rf"\b{re.escape(term)}\b", text) for term in relevant_terms if term)
+
+    @staticmethod
+    def _relevance_terms(tracker_snapshot: Dict[str, Any]) -> List[str]:
+        """Terms an on-topic medical asset must mention (any one of them).
+
+        Built from the video topic's own anchors plus the scene's planner terms.
+        System names and short tokens are excluded: "ophthalmic" or "of" in a
+        file title says nothing about the scene.
+        """
+        generic = {"anatomy", "anatomical", "human", "body", "diagram", "medical"}
+        terms: List[str] = []
+        for key in ("topic_anchor_terms", "scene_plan_terms"):
+            for t in tracker_snapshot.get(key) or []:
+                t = str(t).replace("_", " ").strip().lower()
+                if len(t) >= 4 and t not in generic and t not in terms:
+                    terms.append(t)
+        system = str(tracker_snapshot.get("intent_system") or "").lower()
+        return [t for t in terms if t != system]
+
+    _ANATOMY_EVIDENCE = re.compile(
+        r"\b(?:anatom\w*|histolog\w*|histopatholog\w*|physiolog\w*|diagram|illustration|"
+        r"atlas|plate|schematic|cross[- ]section\w*|cavity|cavities|mucos\w*|epitheli\w*|"
+        r"cartilage|nerve|tissue|organ|medical|mri|ct scan)\b"
+    )
+
+    @classmethod
+    def _matches_relevance(cls, asset: Dict[str, Any], terms: List[str]) -> bool:
+        """On-topic = two distinct topic/scene terms, or one term plus anatomical evidence.
+
+        One bare word is not enough: "nasal" alone also matches typefaces, helmets
+        and oxygen cannulas.
+        """
+        text = " ".join(
+            str(asset.get(f, "")) for f in ("title", "tags", "description", "source_url")
+        ).lower()
+        # word-start match so "nasal" does not need an exact "nasal cavity" phrase
+        hits = sum(1 for t in terms if re.search(rf"\b{re.escape(t)}", text))
+        if hits >= 2:
+            return True
+        return hits == 1 and bool(cls._ANATOMY_EVIDENCE.search(text))
+
     def filter(
-        self,
-        scored_assets: List[Dict[str, Any]],
-        tracker_snapshot: Dict[str, Any],
+            self,
+            scored_assets: List[Dict[str, Any]],
+            tracker_snapshot: Dict[str, Any],
     ) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
         """
         Return the subset of `scored_assets` eligible for selection, in their
@@ -132,7 +173,10 @@ class AssetIntelligenceLayer:
         canonicalize: Callable[[str], str] = tracker_snapshot.get("canonicalize") or (lambda u: u or "")
         eligibility_predicate = tracker_snapshot.get("eligibility_predicate")
 
-        rejection_counts: Dict[str, int] = {"diversity_limit": 0, "recent_window": 0}
+        rejection_counts: Dict[str, int] = {
+            "diversity_limit": 0, "recent_window": 0, "provider_policy": 0, "off_topic": 0,
+        }
+        relevance_terms = self._relevance_terms(tracker_snapshot)
         eligible: List[Dict[str, Any]] = []
         strict_dedup_rejected = False
         rejected_assets: set = set()
@@ -149,6 +193,23 @@ class AssetIntelligenceLayer:
 
             if eligibility_predicate is not None and not eligibility_predicate(asset):
                 rejection_counts["diversity_limit"] += 1
+                rejected_assets.add(id(asset))
+                continue
+
+            if (
+                    tracker_snapshot.get("topic_category") == "medical"
+                    and str(asset.get("source", "")).strip().lower() not in self._AUTHORITATIVE_SOURCES
+            ):
+                rejection_counts["provider_policy"] += 1
+                rejected_assets.add(id(asset))
+                continue
+
+            if (
+                    tracker_snapshot.get("topic_category") == "medical"
+                    and relevance_terms
+                    and not self._matches_relevance(asset, relevance_terms)
+            ):
+                rejection_counts["off_topic"] += 1
                 rejected_assets.add(id(asset))
                 continue
 

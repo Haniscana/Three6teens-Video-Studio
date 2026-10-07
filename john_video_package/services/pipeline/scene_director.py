@@ -229,16 +229,26 @@ class IntentRefiner:
         self._use_transformer = use_transformer
         self._transformer = None
 
-        self._known_organs = all_known_organs()
-        self._known_conditions = all_known_conditions()
+        # The ontology contains short abbreviations and function words ("of",
+        # "it", "at") that match ordinary English. They produced condition="of"
+        # and bogus systems such as "ophthalmic" for a nose video. Terms must be
+        # >= 4 chars and not a stopword to count as organs/conditions.
+        def _usable_term(_t) -> bool:
+            _w = str(_t).replace("_", " ").strip().lower()
+            return len(_w) >= 4 and _w not in _STOPWORDS
+
+        self._known_organs = {o for o in all_known_organs() if _usable_term(o)}
+        self._known_conditions = {c for c in all_known_conditions() if _usable_term(c)}
 
         self._organ_to_system: Dict[str, str] = {}
         self._condition_to_system: Dict[str, str] = {}
         for system, data in MEDICAL_ONTOLOGY.items():
             for organ in data.get("organs", []):
-                self._organ_to_system[organ] = system
+                if _usable_term(organ):
+                    self._organ_to_system[organ] = system
             for cond in data.get("conditions", []):
-                self._condition_to_system[cond] = system
+                if _usable_term(cond):
+                    self._condition_to_system[cond] = system
 
         logger.info("IntentRefiner initialised (transformer=%s, organs=%d, conditions=%d)",
                     use_transformer, len(self._known_organs), len(self._known_conditions))
@@ -340,7 +350,7 @@ class IntentRefiner:
         return [t for t in tokens if t not in _STOPWORDS]
 
     def _detect_subject(self, text: str, tokens: List[str]):
-        # P1.3 fix: the previous scan checked organs longest-string-first and
+        # P1.3: the previous scan checked organs longest-string-first and
         # returned the FIRST one found anywhere in the text — so whichever
         # known organ name happened to be the longest string among ALL organs
         # mentioned anywhere in the narration won, regardless of relevance.
@@ -506,9 +516,13 @@ class IntentRefiner:
         for system, data in MEDICAL_ONTOLOGY.items():
             score = 0
             for term in data.get("organs", []) + data.get("conditions", []):
+                if len(str(term).replace("_", " ").strip()) < 4:
+                    continue  # "it", "at", "of" are not anatomy
                 if any(matches_ontology_term(term, token) for token in tokens):
                     score += 2
             for kw in data.get("keywords", []):
+                if len(str(kw).replace("_", " ").strip()) < 4:
+                    continue
                 if any(matches_ontology_term(kw, token) for token in tokens):
                     score += 1
             if score > 0:

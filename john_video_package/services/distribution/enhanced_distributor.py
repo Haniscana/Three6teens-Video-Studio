@@ -161,7 +161,7 @@ class EnhancedMultiPlatformDistributor:
             try:
                 logger.info(f" YouTube upload attempt {attempt + 1}/{max_retries}")
 
-                # FIXED: Use only parameters that YouTubeUploader actually accepts
+                # Use only parameters that YouTubeUploader actually accepts
                 video_id = await self.youtube_uploader.upload_video(
                     video_path=video_path,
                     topic=metadata['topic'],

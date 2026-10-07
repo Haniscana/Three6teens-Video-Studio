@@ -302,7 +302,7 @@ class ReasoningEngine:
         start = time.monotonic()
         attempts = 0
         failure_log: List[Dict] = []  # diagnostics only — never affects control flow
-        skipped_providers: List[str] = []  # PATCH: track configless skips so a
+        skipped_providers: List[str] = []  # track configless skips so a
                                             # total-wipeout run is never silently
                                             # unlogged (see _log_failure_summary)
 
@@ -349,7 +349,7 @@ class ReasoningEngine:
                         elif exc.status_code == 429:
                             _cooldown_seconds = _RATE_LIMIT_COOLDOWN_SECONDS
                         else:
-                            # PATCH: any other non-2xx (5xx server errors, etc.)
+                            # any other non-2xx (5xx server errors, etc.)
                             # was previously left unclassified for cooldown —
                             # same failure class as the 402 bug above, just for
                             # transient server-side errors instead of billing.

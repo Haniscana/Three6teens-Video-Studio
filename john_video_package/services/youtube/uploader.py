@@ -156,10 +156,15 @@ class YouTubeUploader:
                 logger.info(" New YouTube authorisation completed")
 
             try:
-                with open(token_file, "wb") as f:
+                if os.name != "nt":
+                    os.makedirs(os.path.dirname(token_file) or ".", mode=0o700, exist_ok=True)
+                fd = os.open(token_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "wb") as f:
+                    if os.name != "nt":
+                        os.fchmod(f.fileno(), 0o600)
                     pickle.dump(creds, f)
                 logger.info(
-                    f" Credentials saved for "
+                    f"Credentials saved for "
                     f"account={self.account}"
                 )
             except Exception as e:
@@ -218,19 +223,22 @@ class YouTubeUploader:
         return response["id"]
 
     def _find_secrets(self) -> str:
-        locations = [
-            f"client_secrets_{self.account}.json",  # account-specific first
+        import sys as _sys
+        account_locs = [
+            f"client_secrets_{self.account}.json",
             f"config/client_secrets_{self.account}.json",
-            "client_secrets.json",  # shared fallback
+        ]
+        shared_locs = [
+            "client_secrets.json",
             "config/client_secrets.json",
             "../client_secrets.json",
+            os.getenv("CLIENT_SECRETS", ""),
         ]
-        import sys as _sys
-        locations = locations + [os.getenv("CLIENT_SECRETS", "")]
         if getattr(_sys, "frozen", False):
             _b = os.path.dirname(_sys.executable)
-            locations += [os.path.join(_b, f"client_secrets_{self.account}.json"),
-                          os.path.join(_b, "client_secrets.json")]
+            account_locs.append(os.path.join(_b, f"client_secrets_{self.account}.json"))
+            shared_locs.append(os.path.join(_b, "client_secrets.json"))
+        locations = account_locs + shared_locs
         for loc in locations:
             if loc and os.path.exists(loc):
                 return loc

@@ -337,7 +337,7 @@ class VisualIntelligenceEngine:
         """
         trace = VisualTrace()
 
-        # Finding F fix: DefaultVisualFilter._seen_asset_ids (and any other
+        # Finding F: DefaultVisualFilter._seen_asset_ids (and any other
         # filter's per-run state) is documented as scoped to a single
         # select() call — call reset() between runs to avoid cross-run
         # leakage. The engine instance persists across scenes, and nothing

@@ -133,7 +133,7 @@ _MEDICAL_QUALIFIERS = frozenset({
 # FailureSimulator risk threshold
 _RISK_THRESHOLD = 0.60
 VIDEO_PRIORITY_MULTIPLIER = 1.05      # Strong video preference multiplier (non-medical)
-# PATCH G2: For medical topics, images and videos compete on equal footing.
+# G2: For medical topics, images and videos compete on equal footing.
 # A good medical image should beat a mediocre video.
 MEDICAL_VIDEO_MULTIPLIER   = 1.0     # No multiplier for medical videos — equal footing with images
 MEDICAL_PRECISION_MULTIPLIER = 3.5   # Boost for medically precise images — raised from 3.0
@@ -159,7 +159,7 @@ def _is_cinematic_ok(topic: str) -> bool:
     """Return True if cinematic/ocean filler is topically appropriate."""
     t = topic.lower()
     return word_match(t, _CINEMATIC_OK_DOMAINS)
-# PATCH G3: expanded generic filler penalty list
+# G3: expanded generic filler penalty list
 _GENERIC_MEDICAL_VIDEO_TERMS = frozenset({
     "smiling", "smile", "handshake", "hallway", "corridor", "happy doctor",
     "happy nurse", "walking doctor", "nurse station", "office building",
@@ -176,7 +176,7 @@ _PRECISION_MEDICAL_SOURCES = frozenset({
     "wikimedia", "openi",
 })
 
-# PATCH B: provider identity alone must never grant the precision multiplier.
+# B: provider identity alone must never grant the precision multiplier.
 # A precision-source asset (Wikimedia/Open-i) must also carry semantic
 # evidence — either a matching ontology system against the scene's intent,
 # or explicit precision terminology in its own text — before it is treated
@@ -185,7 +185,7 @@ _PRECISION_MEDICAL_SOURCES = frozenset({
 # from outscoring a correct, non-precision-source candidate purely because
 # of where it came from.
 
-# PATCH D (lite): known polysemy trap — "hippocampus" is both the brain
+# D (lite): known polysemy trap — "hippocampus" is both the brain
 # structure (neurological organ) and the seahorse genus (Hippocampus spp.).
 # If the ONLY neurological signal in an asset's text is the bare term
 # "hippocampus" and the text also carries a marine/taxonomic qualifier,
@@ -203,13 +203,13 @@ _NEURO_HIPPOCAMPUS_SPECIFIC_TERMS = frozenset({
 
 
 
-# PATCH 4: Extend precision image term list with disease-specific visual terms
+# 4: Extend precision image term list with disease-specific visual terms
 _PRECISION_MEDICAL_IMAGE_TERMS = frozenset({
     "anatomy", "diagram", "illustration", "histology", "pathology",
     "mri", "ct", "xray", "x-ray", "ultrasound", "microscope",
     "cross-section", "schematic", "clinical", "scan", "infographic",
     "ecg", "eeg", "waveform", "medical illustration",
-    # PATCH 4 additions — disease-specific high-relevance visuals
+    # 4 additions — disease-specific high-relevance visuals
     "insulin injection", "glucose monitor", "blood glucose", "diabetic",
     "blood sugar", "glucometer", "insulin pen", "diabetic foot",
     "hospital testing", "blood test", "laboratory", "specimen",
@@ -280,7 +280,7 @@ def _educational_authority_score(text: str, asset: Dict) -> float:
     return 0.0
 
 
-# PATCH G3: domain-aware medical specificity scorer
+# G3: domain-aware medical specificity scorer
 # Implements the weighted ranking: topic(0.30) + specificity(0.30) + clarity(0.20)
 #                                  + quality(0.10) + motion(0.05) + novelty(0.05)
 _MEDICAL_SPECIFICITY_TERMS = frozenset({
@@ -306,7 +306,7 @@ _MEDICAL_CLARITY_TERMS = frozenset({
 
 def _medical_specificity_score(text: str, asset: Dict, topic_category: str = "general") -> float:
     """
-    PATCH G3: additive domain-aware medical score.
+     additive domain-aware medical score.
     Only applied when topic_category == 'medical'.
     Returns additive score contribution (0–10 range).
     """
@@ -321,7 +321,7 @@ def _medical_specificity_score(text: str, asset: Dict, topic_category: str = "ge
     # Weighted sub-scores (out of 1.0 each)
     specificity = min(specificity_hits / 3.0, 1.0)
     clarity = min(clarity_hits / 2.0, 1.0)
-    # PATCH 2: removed video motion bias — video preference is already handled
+    # 2: removed video motion bias — video preference is already handled
     # by MEDICAL_VIDEO_MULTIPLIER in _compute_strict. Double-counting here was
     # suppressing high-quality educational images.
     motion = 0.5  # neutral for both image and video
@@ -551,7 +551,7 @@ class ScoringEngine:
                 boost += _term_overlap(_preferred_actions, text_tokens) * 1.0
             if preferred_environment:
                 boost += _term_overlap([preferred_environment], text_tokens) * 1.0
-            # Continuity patch: additive, secondary signal only — weighted at
+            # Continuity signal: additive and secondary, weighted at
             # 0.5, below every existing scene-specific term above (smallest of
             # which is preferred_environment's 1.0). Reuses _term_overlap()
             # exactly as-is; no new scoring mechanism. Helps break ties among
@@ -689,12 +689,12 @@ class ScoringEngine:
                 if word_match(asset_text, _MODERN_STUDIO_PENALTY):
                     s -= 1.0
 
-            # PATCH: penalize generic cinematic filler for non-travel/nature topics
+            # penalize generic cinematic filler for non-travel/nature topics
             if not _is_cinematic_ok(topic_context):
                 if word_match(asset_text, _GENERIC_CINEMATIC_FILLER_TERMS):
                     s -= 2.0
 
-            # PATCH: penalize medical assets when topic is not medical
+            # penalize medical assets when topic is not medical
             if topic_category not in ("medical", "health"):
                 _NON_MEDICAL_PENALTY_TERMS = {
                     "hospital", "doctor", "nurse", "patient", "clinic", "surgery",
@@ -726,7 +726,7 @@ class ScoringEngine:
                 if _np < 1.0:
                     a["_score"] = round(a["_score"] * _np, 4)
                     a["_novelty_penalized"] = True
-            # PATCH FORENSIC-2: this branch returned before the usage_counts repetition
+            # FORENSIC-2: this branch returned before the usage_counts repetition
             # penalty (below) ever ran, so the common ≥3-match case never down-weighted
             # previously-used clips relative to fresh ones.
             if usage_counts:
@@ -746,7 +746,7 @@ class ScoringEngine:
                         a["_score"] = round(a["_score"] + _mod, 4)
             strict_assets.sort(key=lambda a: a["_score"], reverse=True)
 
-            # PATCH FORENSIC-3 (Migration 1): era/forbidden-visual signals relocated
+            # FORENSIC-3 (Migration 1): era/forbidden-visual signals relocated
             # here from the orchestrator so ScoringEngine is sole scoring authority.
             # Formula/order unchanged: applied last, immediately followed by a
             # defensive re-sort, exactly as the orchestrator used to do post-hoc.
@@ -823,12 +823,12 @@ class ScoringEngine:
                 if word_match(asset_text, _MODERN_STUDIO_PENALTY):
                     s -= 1.0
 
-            # PATCH: penalize generic cinematic filler for non-travel/nature topics
+            # penalize generic cinematic filler for non-travel/nature topics
             if not _is_cinematic_ok(topic_context):
                 if word_match(asset_text, _GENERIC_CINEMATIC_FILLER_TERMS):
                     s -= 2.0
 
-            # PATCH: penalize medical assets when topic is not medical
+            # penalize medical assets when topic is not medical
             if topic_category not in ("medical", "health"):
                 _NON_MEDICAL_PENALTY_TERMS = {
                     "hospital", "doctor", "nurse", "patient", "clinic", "surgery",
@@ -917,7 +917,7 @@ class ScoringEngine:
                     a["_score"] = round(a["_score"] + _mod, 4)
         unique_assets.sort(key=lambda a: a["_score"], reverse=True)
 
-        # PATCH FORENSIC-3 (Migration 1): era/forbidden-visual signals relocated
+        # FORENSIC-3 (Migration 1): era/forbidden-visual signals relocated
         # here from the orchestrator (relaxed-phase exit point). Formula/order
         # unchanged: applied last, immediately followed by a defensive re-sort.
         if scene_plan:
@@ -1009,7 +1009,7 @@ class ScoringEngine:
 
             score += _SCORE_SEMANTIC_SIM * (hits / len(required_terms))
 
-        # PATCH: concept-evidence signal for the educational-fallback multiplier
+        # concept-evidence signal for the educational-fallback multiplier
         # below. Domain-general — derived from intent.required_terms (whatever
         # specific concept terms the scene intent supplied), not from any
         # hardcoded anatomy vocabulary. Recomputed independently of `hits`
@@ -1025,7 +1025,7 @@ class ScoringEngine:
         else:
             score += 2.0  # allow non-diagram but weaker
 
-        # PATCH 1C: Hard domain bias — boost medically-relevant terms, penalize contaminants
+        # 1C: Hard domain bias — boost medically-relevant terms, penalize contaminants
         # Inserted here (before lifestyle penalty)
         _domain_bias = getattr(self, '_current_domain', 'general')
         _asset_text_lower = text.lower()
@@ -1063,7 +1063,7 @@ class ScoringEngine:
         # For all other topics: apply the flat video multiplier unchanged.
         _is_medical_domain = (intent_system != "unknown")
 
-        # PATCH (cross-media symmetry): this evidence block used to be computed
+        # (cross-media symmetry): this evidence block used to be computed
         # only inside the "not _is_video" branch, so a video could never
         # qualify as a "precision" asset no matter how scene-specific it was.
         # It is now computed once, from the same existing signals (ontology
@@ -1094,7 +1094,7 @@ class ScoringEngine:
                         MEDICAL_GENERIC_VIDEO_PENALTY, score
                     )
                 elif _is_precision_asset:
-                    # PATCH: a non-generic video carrying the same
+                    # a non-generic video carrying the same
                     # scene-specificity evidence an image would need (ontology
                     # system match or precision terminology) earns the same
                     # precision multiplier an image gets. Motion is no longer
@@ -1105,7 +1105,7 @@ class ScoringEngine:
                         MEDICAL_PRECISION_MULTIPLIER, score
                     )
                 else:
-                    # PATCH G2: medical-specific video gets a moderate boost — not the
+                    # G2: medical-specific video gets a moderate boost — not the
                     # full non-medical multiplier — so images can compete fairly.
                     score *= MEDICAL_VIDEO_MULTIPLIER
                     logger.debug(
@@ -1135,7 +1135,7 @@ class ScoringEngine:
                     MEDICAL_PRECISION_MULTIPLIER, asset_source, score,
                 )
             elif any(t in text for t in _ANTI_CINEMATIC_OK_TERMS) and _is_medical_domain and _has_concept_evidence:
-                # PATCH 3: educational diagram images (labeled, schematic, cross-section,
+                # 3: educational diagram images (labeled, schematic, cross-section,
                 # infographic etc.) are not precision sources but should not be
                 # penalised for lacking faces or motion. Apply a lighter neutral boost
                 # so they compete fairly without over-inflating non-precision assets.
@@ -1147,7 +1147,7 @@ class ScoringEngine:
             score += _edu_boost
             logger.debug(" EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
 
-        # PATCH G3: domain-aware medical specificity boost
+        # G3: domain-aware medical specificity boost
         # Pass topic_category from outer scope — default "general" if not available
         _med_spec = _medical_specificity_score(text, asset, "medical" if intent_system != "unknown" else "general")
         score += _med_spec
@@ -1224,7 +1224,7 @@ class ScoringEngine:
         # ── VIDEO_PRIORITY_MULTIPLIER — medical-domain-aware (relaxed phase) ────
         _is_medical_domain = (intent_system != "unknown")
 
-        # PATCH (cross-media symmetry, relaxed phase): same unified evidence
+        # (cross-media symmetry, relaxed phase): same unified evidence
         # block as _compute_strict — computed once, from existing signals,
         # and usable by both the video and image branches below.
         asset_source = asset.get("source", "") if asset else ""
@@ -1248,7 +1248,7 @@ class ScoringEngine:
                         MEDICAL_GENERIC_VIDEO_PENALTY, score
                     )
                 elif _is_precision_asset:
-                    # PATCH: same precision advantage as images (relaxed phase)
+                    # same precision advantage as images (relaxed phase)
                     # when the video itself carries scene-specific evidence.
                     score *= MEDICAL_PRECISION_MULTIPLIER
                     logger.debug(
@@ -1256,7 +1256,7 @@ class ScoringEngine:
                         MEDICAL_PRECISION_MULTIPLIER, score
                     )
                 else:
-                    # PATCH G2: same moderate boost in relaxed phase
+                    # G2: same moderate boost in relaxed phase
                     score *= MEDICAL_VIDEO_MULTIPLIER
                     logger.debug(
                         " MEDICAL_VIDEO_MULTIPLIER=%.1f (relaxed, medical-specific) | score=%.2f",
@@ -1286,7 +1286,7 @@ class ScoringEngine:
             score += _edu_boost
             logger.debug(" RELAXED EDUCATIONAL_AUTHORITY_BOOST=%.1f | score=%.2f", _edu_boost, score)
 
-        # PATCH G3: domain-aware medical specificity boost (relaxed phase)
+        # G3: domain-aware medical specificity boost (relaxed phase)
         _med_spec = _medical_specificity_score(text, asset, "medical" if intent_system != "unknown" else "general")
         score += _med_spec
 
@@ -1338,7 +1338,7 @@ class ScoringEngine:
                 term_clean = term.replace("_", " ")
                 if not re.search(rf"\b{re.escape(term_clean)}\b", text, re.IGNORECASE):
                     continue
-                # PATCH D (lite): guard the hippocampus organ/seahorse-genus
+                # D (lite): guard the hippocampus organ/seahorse-genus
                 # polysemy trap. A bare "hippocampus" match is only trusted
                 # as a neurological signal if the text doesn't also carry a
                 # marine/taxonomic qualifier, OR another neuro-specific term
@@ -1488,7 +1488,7 @@ class StochasticRanker:
         all_assets = top + bottom
         all_assets.sort(key=lambda a: a.get("_final_score", 0.0), reverse=True)
 
-        # MEDICAL-ONLY PATCH (Pexels-dominance fix): if the leader is a Pexels
+        # Medical-only handling (Pexels-dominance fix): if the leader is a Pexels
         # asset, look for the first non-Pexels candidate within the same top
         # band (cutoff_idx) whose _final_score is within _MEDICAL_DIVERSITY_MARGIN
         # of the leader's. If found, swap it into the #1 slot. No _score or

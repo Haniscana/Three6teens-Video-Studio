@@ -9,7 +9,7 @@ try:
 except ImportError:
     _PIL_OK = False
 
-# ── PATCH: Domain-aware colour palette for themed gradient backgrounds ────────
+# Domain-aware colour palette for themed gradient backgrounds.
 _DOMAIN_PALETTE = {
     "health":       {"top": (80, 10, 10),   "bot": (20, 0, 40),   "accent": (200, 40, 40)},
     "medical":      {"top": (10, 40, 80),   "bot": (5, 10, 30),   "accent": (40, 140, 220)},
@@ -83,10 +83,10 @@ class AIThumbnailGenerator:
 
         except Exception as e:
             print("AI Thumbnail generation failed:", e)
-            # ── PATCH: absolute failsafe — write raw valid JPEG bytes ─────────
+            # Absolute failsafe: write raw valid JPEG bytes.
             return self._write_emergency_image(topic)
 
-    # ── PATCH: Themed gradient generator ──────────────────────────────────────
+    # Themed gradient generator.
     def _themed_gradient(self, topic: str, caption: str, domain: str, draw_text: bool = True) -> "Image.Image":
         """
         Build a 1280×720 gradient thumbnail themed by domain.
@@ -135,7 +135,7 @@ class AIThumbnailGenerator:
             draw.line([(x, H - bar_h), (x, H)], fill=(r, g, b))
 
         # ── Caption text ───────────────────────────────────────────────────────
-            # REPLACE 3/3
+            # 3/3
         if not draw_text:
             return img
         caption_safe = caption.upper()[:60] if caption else topic.upper()[:60]

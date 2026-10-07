@@ -708,7 +708,7 @@ def _build_subtitle_clips(
         end = min(end, total_duration)
 
         try:
-            # PATCH 4A: Use method='label' instead of 'caption' (faster, fewer subprocesses)
+            # 4A: Use method='label' instead of 'caption' (faster, fewer subprocesses)
             # 'label' uses PIL (in-process) instead of ImageMagick (subprocess)
             tc = (
                 TextClip(
@@ -717,7 +717,7 @@ def _build_subtitle_clips(
                     color="white",
                     stroke_color="black",
                     stroke_width=1,
-                    method="label",  # ← PATCH 4A: PIL instead of ImageMagick
+                    method="label",  # Use PIL instead of ImageMagick.
                 )
                 .set_start(start)
                 .set_end(end)

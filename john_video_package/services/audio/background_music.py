@@ -89,7 +89,7 @@ class BackgroundMusicManager:
           "signature" — always use SignatureMusicGenerator (bypasses library files)
           "library"   — use library files only; return None if none found
         """
-        # PATCH: honour explicit music_mode so SignatureMusicGenerator is not bypassed
+        # honour explicit music_mode so SignatureMusicGenerator is not bypassed
         if music_mode == "signature":
             logger.info("[MUSIC] music_mode=signature → using SignatureMusicGenerator directly")
         elif music_mode == "library":

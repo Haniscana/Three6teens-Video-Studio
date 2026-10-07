@@ -79,7 +79,6 @@ _FONT_SEARCH = [
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# ── PATCH START: Smart adaptive text placement ────────────────────────────────
 # ══════════════════════════════════════════════════════════════════════════════
 
 # Candidate placement zones — (x_frac, y_frac, w_frac, h_frac) of image dims
@@ -98,7 +97,7 @@ _TEXT_ZONES: Dict[str, Tuple[float, float, float, float]] = {
 _CENTER_FACE_SAFE_ZONES = {"top", "bottom"}
 
 
-# ── PATCH: Smart text placement with face/object collision avoidance (Issue 3) ─
+# Smart text placement with face/object collision avoidance (Issue 3) ─
 
 class SmartTextPlacer:
     """
@@ -216,7 +215,6 @@ class SmartTextPlacer:
     def _overlaps(ax0, ay0, ax1, ay1, bx0, by0, bx1, by1) -> bool:
         return ax0 < bx1 and ax1 > bx0 and ay0 < by1 and ay1 > by0
 
-# ── END PATCH ────────────────────────────────────────────────────────────────
 
 def _region_pixels(img_np, xf: float, yf: float, wf: float, hf: float):
     """Slice a BGR numpy array by fractional coordinates."""
@@ -398,7 +396,6 @@ def _find_best_text_region(
         "anchor": anchor,
     }
 
-# ── PATCH END ─────────────────────────────────────────────────────────────────
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -455,7 +452,7 @@ class _ImageEnhancer:
         cx, cy = w / 2, h / 2
         Y, X = np.ogrid[:h, :w]
         dist = np.sqrt(((X - cx) / cx) ** 2 + ((Y - cy) / cy) ** 2)
-        # Phase 1 fix: the 0.3 floor meant every layout's edges/corners got crushed to
+        # The 0.3 floor meant every layout's edges/corners got crushed to
         # ~70% darker, since every strength value in use (0.55-0.80) already exceeds the
         # ~0.5 needed to hit that floor at the corners (dist~=1.41 there) -- so "strength"
         # barely differed layout to layout and thumbnails all looked over-darkened at the
@@ -669,7 +666,7 @@ class _SmartCropper:
 class _FontEngine:
     @staticmethod
     def fit_text(text, max_w, max_h, min_size=MIN_FONT_SIZE, max_size=MAX_FONT_SIZE):
-        # Phase 1 fix: a caption with underscores instead of spaces (e.g. a filename-
+        # A caption with underscores instead of spaces (e.g. a filename-
         # style slug that reached the renderer un-normalised) has no whitespace at all,
         # so .split() treated the whole title as ONE unbreakable "word" -- _wrap() can
         # only break between words, so it never wrapped and just overflowed both edges
@@ -677,17 +674,24 @@ class _FontEngine:
         # the one place every caption passes through, regardless of where it came from.
         text = text.replace("_", " ").replace("-", " ")
         words = text.split()
-        lo, hi = min_size, max_size
-        best = (lo, [text], 0, 0)
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            font = _load_font(mid)
-            lines, tw, th = _FontEngine._wrap(words, font, max_w)
-            if th <= max_h and tw <= max_w:
-                best = (mid, lines, tw, th)
-                lo = mid + 1
-            else:
-                hi = mid - 1
+        def _search(allow_break):
+            lo, hi = min_size, max_size
+            found = None
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                font = _load_font(mid)
+                lines, tw, th = _FontEngine._wrap(words, font, max_w)
+                ok = th <= max_h and tw <= max_w
+                if ok and not allow_break:
+                    ok = {t for ln in lines for t in ln.split()} <= set(words)
+                if ok:
+                    found = (mid, lines, tw, th)
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return found
+
+        best = _search(False) or _search(True) or (min_size, [text], 0, 0)
         size, lines, tw, th = best
         return _load_font(size), lines, tw, th
 
@@ -1125,7 +1129,7 @@ def _layout_dramatic(img, lines, font, intent, face_data=None, text_placement=No
     max_h = int(THUMB_H * 0.55)
     font2, lines2, _, th = _FontEngine.fit_text(" ".join(lines), max_w, max_h)
 
-    # ── PATCH: adaptive vertical placement ──────────────────────────────────
+# adaptive vertical placement ──────────────────────────────────
     y = (THUMB_H - th) // 2  # default center
 
     # Try to find optimal placement that avoids faces
@@ -1140,7 +1144,6 @@ def _layout_dramatic(img, lines, font, intent, face_data=None, text_placement=No
                 y = placement["y"]
         except Exception:
             pass
-    # ── END PATCH ───────────────────────────────────────────────────────────
 
     col = _YELLOW if intent in ("warning_threat", "urgent_action") else _WHITE
     img = _FontEngine.draw_text(img, lines2, font2, (THUMB_W // 2, y), colour=col, stroke_width=6, shadow=True, glow=True, align="center")
@@ -1200,9 +1203,8 @@ class ThumbnailComposer:
         if builder_result:
             intent = builder_result.get("search_intent", intent)
             domain = builder_result.get("domain", domain)
-        # ── PATCH: expose domain for _load_image → _synthetic_background ──
+# expose domain for _load_image → _synthetic_background ──
         self._current_domain = domain
-        # ── END PATCH ─────────────────────────────────────────────────────
         face_data = {
             "face_detected": image_data.get("face_detected", False),
             "face_count": image_data.get("face_count", 0),
@@ -1221,7 +1223,7 @@ class ThumbnailComposer:
         avail_w = THUMB_W - SAFE_MARGIN * 2
         avail_h = int(THUMB_H * 0.55)
         font, lines, _, _ = _FontEngine.fit_text(caption, avail_w, avail_h)
-        # ── PATCH: Replace fixed text position with smart placement ──────────────
+# Replace fixed text position with smart placement ──────────────
         _placer = SmartTextPlacer()
         _placement = _placer.select_zone(
             img_w=img.width,
@@ -1254,7 +1256,6 @@ class ThumbnailComposer:
         }
 
         # Then pass text_placement to layout functions instead of using their internal positioning
-        # ── END PATCH ────────────────────────────────────────────────────────────
 
         safe_zone = _SafeZoneEngine.compute(face_data, THUMB_W, THUMB_H)
         layout = _LayoutSelector.select(face_data, intent, domain, len(caption))
@@ -1343,13 +1344,12 @@ class ThumbnailComposer:
             except Exception as exc:
                 logger.warning("Could not download image from %s: %s", url[:80], exc)
         logger.warning("No valid image source — generating synthetic background.")
-        # ── PATCH: pass domain for themed gradient (never black) ──────────
+# pass domain for themed gradient (never black) ──────────
         _domain_hint = getattr(self, "_current_domain", "general")
         return self._synthetic_background(topic, domain=_domain_hint)
-        # ── END PATCH ─────────────────────────────────────────────────────
 
     def _synthetic_background(self, topic, domain: str = "general"):
-        # ── PATCH: domain-aware themed gradient (never black) ────────────
+# domain-aware themed gradient (never black) ────────────
         _PALETTE = {
             "health":       {"top": (80, 10, 10),  "bot": (20, 0, 40),  "accent": (200, 40, 40)},
             "medical":      {"top": (10, 40, 80),  "bot": (5, 10, 30),  "accent": (40, 140, 220)},
@@ -1404,7 +1404,6 @@ class ThumbnailComposer:
             draw2.line([(x, THUMB_H - 8), (x, THUMB_H)], fill=(r, g, b))
 
         return img
-        # ── END PATCH ────────────────────────────────────────────────────
 
     @staticmethod
     def _normalise_caption(caption):
@@ -1443,7 +1442,7 @@ class ThumbnailComposer:
 
 def run_full_pipeline(topic, script, hooks, output_dir="temp_thumbnails",
                 max_queries=12, max_per_query=8,
-                 external_captions=None):  # ── PATCH: accept script-sourced lines
+                 external_captions=None):  # Accept script-sourced lines.
     try:
         from thumbnail_caption_generator import generate_thumbnail_text, extract_caption_lines_from_script
         from thumbnail_query_builder import ThumbnailQueryBuilder
@@ -1452,11 +1451,10 @@ def run_full_pipeline(topic, script, hooks, output_dir="temp_thumbnails",
     except ImportError as e:
         raise RuntimeError(f"Missing pipeline dependency: {e}") from e
 
-        # ── PATCH: build llm_candidates from external lines + script extraction ──
+# build llm_candidates from external lines + script extraction ──
         # Priority order:  external_captions  →  extracted script lines  →  templates
     _script_lines = extract_caption_lines_from_script(script)
     _llm_candidates = list(external_captions or []) + _script_lines
-        # ── END PATCH ────────────────────────────────────────────────────────────
 
     caption = generate_thumbnail_text(topic, script, hooks,
                                           llm_candidates=_llm_candidates or None)
@@ -1481,7 +1479,7 @@ def run_full_pipeline(topic, script, hooks, output_dir="temp_thumbnails",
     logger.info("Images fetched: %d", len(images))
     pipeline = ImagePipeline()
     best_image = pipeline.select(images, topic, script, hooks, builder_result=builder_result)
-    # ── PATCH: HARD GUARANTEE — best_image must never be None ─────────────
+# HARD GUARANTEE — best_image must never be None ─────────────
     if best_image is None:
         logger.warning(" ImagePipeline returned None — invoking Tier 5 failsafe")
         best_image = pipeline._last_resort_visual_fallback(
@@ -1493,7 +1491,6 @@ def run_full_pipeline(topic, script, hooks, output_dir="temp_thumbnails",
         logger.error(" CRITICAL: Tier 5 failsafe also failed — using empty synthetic")
         best_image = {"local_path": "", "url": "", "score": 5.0,
                       "face_detected": False, "face_count": 0, "dominant_position": "center"}
-    # ── END PATCH ─────────────────────────────────────────────────────────
     composer = ThumbnailComposer(output_dir=output_dir)
     result = composer.compose(best_image, caption, topic, builder_result=builder_result)
     logger.info("Pipeline complete → %s", result["thumbnail_path"])

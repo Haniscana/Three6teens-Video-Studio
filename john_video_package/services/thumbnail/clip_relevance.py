@@ -47,6 +47,7 @@ _CACHE_MAX = 512
 PIVOT = float(os.getenv("THUMB_CLIP_PIVOT", "0.24"))
 SLOPE = float(os.getenv("THUMB_CLIP_SLOPE", "45"))
 NEG_K = float(os.getenv("THUMB_CLIP_NEG_K", "8"))
+CONTRAST_PENALTY = float(os.getenv("THUMB_CLIP_CONTRAST_PENALTY", "0.4"))
 
 DEFAULT_NEGATIVES = [
     "a watermark on a photo",
@@ -225,7 +226,8 @@ class ClipRelevance:
 
     # ── public ────────────────────────────────────────────────────────────────
     def score(self, paths: Sequence[str], positives: Sequence[Tuple[str, float]],
-              negatives: Optional[Sequence[str]] = None) -> Dict[str, Dict[str, float]]:
+              negatives: Optional[Sequence[str]] = None,
+              contrast: Optional[Sequence[str]] = None) -> Dict[str, Dict[str, float]]:
         """
         positives: [(prompt_text, weight), ...]  e.g. [("a stroke warning sign", .5), ...]
         Returns {path: {"relevance": 0..1, "pos": cos, "neg": cos}} for paths it could read.
@@ -241,6 +243,7 @@ class ClipRelevance:
             neg_texts = list(negatives) if negatives is not None else DEFAULT_NEGATIVES
             tp = self._embed_text(pos_texts)
             tn = self._embed_text(neg_texts) if neg_texts else None
+            tc = self._embed_text(list(contrast)) if contrast else None
             embs = self._embed_images(paths)
             out: Dict[str, Dict[str, float]] = {}
             for p, e in embs.items():
@@ -250,6 +253,8 @@ class ClipRelevance:
                 gap = neg_c - pos_c
                 if gap > 0:
                     rel *= max(0.35, 1.0 - NEG_K * gap)
+                if tc is not None and float((tc @ e).max()) > pos_c:
+                    rel *= CONTRAST_PENALTY
                 out[p] = {"relevance": round(rel, 3), "pos": round(pos_c, 4), "neg": round(neg_c, 4)}
             return out
         except Exception as exc:

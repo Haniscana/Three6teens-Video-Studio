@@ -271,7 +271,7 @@ orchestrator_patches = [
     ),
 ]
 
-# Run patches
+# Run the configured processing steps.
 
 HERE = Path(__file__).parent
 

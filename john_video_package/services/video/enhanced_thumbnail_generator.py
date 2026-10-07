@@ -17,7 +17,7 @@ class EnhancedThumbnailGenerator:
         self.margin = 60
         self.width = 1280
         self.height = 720
-        # FIXED: Change from 'backgrounds' to 'thumbnail_backgrounds'
+        # Change from 'backgrounds' to 'thumbnail_backgrounds'
         self.asset_base_paths = [
             Path("assets/thumbnail_backgrounds"),
             Path("../assets/thumbnail_backgrounds"),

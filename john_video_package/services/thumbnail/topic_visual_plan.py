@@ -10,11 +10,16 @@ and the semantic layer's "general -> motivation" fallback made it worse.
 
 Scope (deliberately narrow)
 ---------------------------
-Only domain == "general" topics that match a *mechanism explainer* pattern
-("how does X work", "how is X made", "inside a X") and contain no people/mind
-vocabulary are classified as "object". Everything else stays "people", i.e. the
+Two routes produce "object" plans; everything else stays "people", i.e. the
 existing behaviour is unchanged for health, finance, psychology, spirituality,
-history, ... and for people-centred general topics ("Why do people dream?").
+... and for people-centred topics ("Why do people dream?").
+
+1. Mechanism explainers: domain == "general" topics matching a pattern
+   ("how does X work", "how is X made", "inside a X") with no people/mind
+   vocabulary.
+2. Science/space concepts: domain in {"general", "history"} topics containing
+   one term from the small _CONCEPT_CORES lexicon (wormhole, black hole, ...)
+   and no people/mind vocabulary. Deliberately a lexicon, not a classifier.
 
 For "object" topics the plan is literal, photographable scenes of the subject
 itself: "washing machine", "washing machine close up", "washing machine inside".
@@ -58,6 +63,34 @@ _TEMPLATES = {
 }
 _PROCESS_VERBS = re.compile(r"\b(?:made|built|produced|manufactured)\b", re.I)
 
+# Science/space lexicon (canonical core). domain general/history.
+# NOTE: no "illustration" query: thumbnail_query_builder._ANTI_PATTERNS filters it out.
+_CONCEPT_CORES = (
+    (re.compile(r"\bworm\s?holes?\b"), "wormhole"),
+    (re.compile(r"\bblack holes?\b"), "black hole"),
+    (re.compile(r"\bquantum\b"), "quantum"),
+    (re.compile(r"\bgalax(?:y|ies)\b"), "galaxy"),
+    (re.compile(r"\bnebul(?:a|ae|as)\b"), "nebula"),
+    (re.compile(r"\bsupernovae?s?\b"), "supernova"),
+    (re.compile(r"\bneutron stars?\b"), "neutron star"),
+    (re.compile(r"\bbig bang\b"), "big bang"),
+    (re.compile(r"\bdark matter\b"), "dark matter"),
+    (re.compile(r"\bevent horizons?\b"), "event horizon"),
+    (re.compile(r"\bsolar systems?\b"), "solar system"),
+    (re.compile(r"\bexoplanets?\b"), "exoplanet"),
+)
+_CONCEPT_PRIMARY = ("3d render", "cosmic dark background", "space visualization")
+_CONCEPT_SECONDARY = ("science", "abstract", "glowing")
+
+# Anatomy route: "anatomy" + a body part from this small lexicon. domain general only.
+# (brain/heart/body/cell stay people-treated via _PEOPLE_WORDS.)
+_ANATOMY_RE = re.compile(r"\banatomy\b")
+_BODY_PARTS = re.compile(
+    r"\b(nose|ear|eye|tongue|teeth|tooth|skin|lungs?|kidneys?|liver|stomach|spine|skull|"
+    r"throat|knee|shoulder|hand|foot|jaw|sinus(?:es)?)\b")
+_ANATOMY_PRIMARY = ("anatomy", "anatomy 3d render", "anatomical model", "cross section")
+_ANATOMY_SECONDARY = ("medical 3d", "anatomy dark background", "anatomy model close up")
+
 
 def core_subject(topic: str) -> str:
     """'How does a washing machine work?' -> 'washing machine'."""
@@ -98,4 +131,29 @@ def plan_visuals(topic: str, script: str = "", domain: str = "general") -> Dict:
                 "primary": [q.format(x=core) for q in prim],
                 "secondary": [q.format(x=core) for q in sec],
             }
+    if domain in ("general", "history"):
+        _low = (topic or "").lower()
+        if not (set(re.findall(r"\w+", _low)) & _PEOPLE_WORDS):
+            for _pat, _core in _CONCEPT_CORES:
+                if _pat.search(_low):
+                    return {
+                        "kind": "object",
+                        "subtype": "concept",
+                        "core": _core,
+                        "primary": [_core] + [f"{_core} {s}" for s in _CONCEPT_PRIMARY],
+                        "secondary": [f"{_core} {s}" for s in _CONCEPT_SECONDARY],
+                    }
+    if domain in ("general", "health"):
+        _low = (topic or "").lower()
+        if _ANATOMY_RE.search(_low):
+            _m = _BODY_PARTS.search(_low)
+            if _m:
+                _core = f"{_m.group(1)} anatomy"
+                return {
+                    "kind": "object",
+                    "subtype": "concept",
+                    "core": _core,
+                    "primary": [f"{_m.group(1)} {q}" for q in _ANATOMY_PRIMARY],
+                    "secondary": [f"{_m.group(1)} {q}" for q in _ANATOMY_SECONDARY],
+                }
     return {"kind": "people", "subtype": "", "core": "", "primary": [], "secondary": []}

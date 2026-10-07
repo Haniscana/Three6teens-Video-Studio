@@ -39,7 +39,8 @@ import re
 import logging
 from pathlib import Path
 
-from john_video_package.config.env_loader import load_environment
+from john_video_package.config.app_paths import data_root, use_data_root
+from john_video_package.config.env_loader import get_loaded_env_path, load_environment
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +136,8 @@ def _tokens_dir() -> Path:
     explicit = os.getenv("YOUTUBE_TOKEN_DIR", "").strip()
     if explicit:
         return Path(os.path.expanduser(os.path.expandvars(explicit)))
+    if use_data_root():
+        return data_root() / "tokens"
     for var in _ENV_VAR_BY_CANONICAL_ACCOUNT.values():  # reuse existing tokens folder
         raw = os.getenv(var, "").strip()
         if raw:
@@ -158,7 +161,7 @@ def _read_registry() -> dict:
 def _mirror_to_env_file(env_var: str, path: str) -> None:
     """Best-effort: append VAR=path to an existing .env. Never raises."""
     try:
-        cands = [os.getenv("JOHN_VIDEO_ENV_FILE", "")]
+        cands = [get_loaded_env_path() or "", os.getenv("JOHN_VIDEO_ENV_FILE", "")]
         if getattr(sys, "frozen", False):
             cands.append(str(Path(sys.executable).resolve().parent / ".env"))
         cands.append(str(Path.home() / ".config" / "john_video" / ".env"))
@@ -221,6 +224,93 @@ def get_easymedics_token() -> str:
 
 def get_wakeuplab_token() -> str:
     return _resolve_token_path(_ENV_VAR_BY_CANONICAL_ACCOUNT["wakeuplab"])
+
+
+def _resolved(raw: str) -> str:
+    return os.path.realpath(os.path.expanduser(os.path.expandvars(str(raw).strip())))
+
+
+def _unmirror_from_env_file(env_var: str, path: str) -> None:
+    """Best-effort: drop the exact VAR=path line that _mirror_to_env_file added. Never raises."""
+    try:
+        cands = [get_loaded_env_path() or "", os.getenv("JOHN_VIDEO_ENV_FILE", "")]
+        if getattr(sys, "frozen", False):
+            cands.append(str(Path(sys.executable).resolve().parent / ".env"))
+        cands.append(str(Path.home() / ".config" / "john_video" / ".env"))
+        for c in cands:
+            if not (c and os.path.isfile(c)):
+                continue
+            lines = Path(c).read_text(encoding="utf-8").splitlines(keepends=True)
+            kept = [ln for ln in lines if ln.rstrip("\r\n") != f"{env_var}={path}"]
+            if len(kept) != len(lines):
+                Path(c).write_text("".join(kept), encoding="utf-8")
+                logger.info(f"Unregistered {env_var} from {c}")
+            return
+    except Exception as e:
+        logger.warning(f"Could not remove {env_var} from .env: {e}")
+
+
+def remove_account(account: str) -> bool:
+    """
+    Remove one account from john_video: delete its token file and, for
+    accounts created at runtime, its entry in accounts.json (plus the
+    matching env var and the .env line mirrored for it).
+
+    Known channels in TOKEN_REGISTRY keep their env var, which is user
+    configuration; only their token file is deleted, so they fall back to
+    "not connected". Token contents are never read or logged.
+
+    Returns True if something was removed, False if the account was not
+    found. Raises RuntimeError if the token file is shared with another
+    account (nothing is removed) and OSError if it cannot be deleted
+    (the registry entry is then left untouched).
+    """
+    _ensure_env_loaded()
+    norm = _normalize(str(account or ""))
+    slug = _ACCOUNT_ALIASES.get(norm, norm)
+    if not slug:
+        raise ValueError(f"Invalid account name: {account!r}")
+
+    known = slug in _ENV_VAR_BY_CANONICAL_ACCOUNT
+    env_var = _ENV_VAR_BY_CANONICAL_ACCOUNT.get(slug, f"YOUTUBE_TOKEN_{slug.upper()}")
+    reg = _read_registry()
+    reg_path = reg.get(slug)
+    env_raw = os.getenv(env_var, "").strip()
+
+    own_paths = {_resolved(r) for r in (env_raw, reg_path) if r}
+    if not own_paths and not reg_path:
+        return False
+
+    other_paths = set()
+    for other, var in TOKEN_REGISTRY.items():
+        raw = os.getenv(var, "").strip()
+        if other != slug and raw:
+            other_paths.add(_resolved(raw))
+    for other, p in reg.items():
+        if other != slug and p:
+            other_paths.add(_resolved(p))
+    if own_paths & other_paths:
+        raise RuntimeError(
+            f"The credentials for '{slug}' are shared with another account, so nothing was removed."
+        )
+
+    removed = False
+    for path in own_paths:
+        if os.path.isfile(path):
+            os.remove(path)
+            removed = True
+
+    if reg_path:
+        reg.pop(slug, None)
+        _registry_file().write_text(json.dumps(reg, indent=2), encoding="utf-8")
+        removed = True
+        if not known and env_raw and _resolved(env_raw) == _resolved(reg_path):
+            os.environ.pop(env_var, None)
+            _unmirror_from_env_file(env_var, env_raw)
+
+    if removed:
+        logger.info(f"Removed account '{slug}'")
+    return removed
 
 
 def list_available_accounts() -> list[str]:

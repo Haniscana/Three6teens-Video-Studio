@@ -213,7 +213,7 @@ class VisualIntentEngine:
         ]
         return list(dict.fromkeys(q.strip() for q in filtered if q.strip()))
 
-    # FIX 1: Fix query building to preserve medical terms
+    # 1: Fix query building to preserve medical terms
     def _build_queries(
             self,
             archetypes: List[str],
@@ -225,7 +225,7 @@ class VisualIntentEngine:
 
         queries = []
 
-        # FIX 1: Detect if this is a medical topic
+        # 1: Detect if this is a medical topic
         medical_keywords = [
             # MAJOR DISEASES & CONDITIONS - COMPLETE
             "hiv", "human immunodeficiency virus", "hiv positive", "hiv negative", "hiv diagnosis", "hiv treatment",
@@ -1106,7 +1106,7 @@ class VisualIntentEngine:
             re.search(rf'\b{re.escape(kw)}\b', topic_lower) for kw in medical_keywords
         )
 
-        # PATCH: broaden spiritual detection beyond Christian-centric terms
+        # broaden spiritual detection beyond Christian-centric terms
         spiritual_keywords = [
             # Abrahamic / Judeo-Christian-Islamic
             "god", "allah", "yahweh", "elohim", "adonai", "the divine", "the almighty", "the creator",
@@ -2497,7 +2497,7 @@ class VisualIntentEngine:
         )
 
         if is_spiritual:
-            # PATCH: religion-neutral spiritual queries — no church-specific imagery
+            # religion-neutral spiritual queries — no church-specific imagery
             _spiritual_queries = [
                 f"{topic} person reflection contemplation",
                 f"{topic} peaceful nature serene",

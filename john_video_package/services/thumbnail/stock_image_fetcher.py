@@ -92,10 +92,10 @@ _SCORE_WEIGHTS = {
 }
 _SCORE_CACHE: dict = {}   # local_path -> float
 
-# ── PATCH: Provider health cache (Obj 6) ─────────────────────────────────────
+# Provider health cache (Obj 6).
 # Tracks providers that have recently failed; they are skipped for a cooldown.
 _PROVIDER_HEALTH: Dict[str, float] = {}   # provider_name → unix timestamp of next allowed use
-# REPLACE 1/8
+# 1/8
 _PROVIDER_COOLDOWN_SECS = 120  # 2 minutes (was 10)
 
 # One timeout must not disable a provider for every remaining query:
@@ -248,7 +248,7 @@ class ImageQualityFilter:
 
             gray = _cv2.cvtColor(img, _cv2.COLOR_BGR2GRAY)
 
-            # ── PATCH Obj 3: Black-pixel ratio check ────────────────────────
+            # Black-pixel ratio check (Obj 3).
             total_px = gray.size
             black_px = int((gray < 15).sum())
             black_ratio = black_px / max(total_px, 1)
@@ -269,7 +269,7 @@ class ImageQualityFilter:
                 logger.debug("QFilter: low contrast (%.1f) → reject", contrast)
                 return False
 
-            # ── PATCH Obj 3: Entropy check (image too uniform = likely corrupt) ─
+            # Entropy check: an image that is too uniform is likely corrupt.
             try:
                 import math as _math
                 hist = _cv2.calcHist([gray], [0], None, [256], [0, 256]).flatten()
@@ -614,7 +614,7 @@ class UnsplashProvider(BaseStockProvider):
         return results
 
 
-# ── PATCH: WikimediaProvider (Obj 4 — Tier 1 fallback) ─────────────────────
+# WikimediaProvider (Obj 4 — Tier 1 fallback).
 
 # stock_image_fetcher.py ── 4/8 ── REPLACE the whole class WikimediaProvider
 class WikimediaProvider(BaseStockProvider):
@@ -1007,7 +1007,7 @@ class UnifiedStockImageFetcher:
         if _px.api_key:  self._providers.append(_px)
         if _un.api_key:  self._providers.append(_un)
 
-        # ── PATCH: Always include Wikimedia (no key needed) ────────────────
+        # Always include Wikimedia; no key is needed.
         self._wikimedia = WikimediaProvider()
 
         if not self._providers:
@@ -1085,7 +1085,7 @@ class UnifiedStockImageFetcher:
         self._dedup.reset()
         all_records: List[Dict] = []
 
-        # ── PATCH: Track per-provider result counts for hierarchy logging ──
+        # Track per-provider result counts for hierarchy logging.
         _provider_counts: Dict[str, int] = {}
 
         # ── Domain-aware Wikimedia routing (immediate, not fallback-only) ───
@@ -1121,7 +1121,7 @@ class UnifiedStockImageFetcher:
                 pname, q = futures[fut]
                 try:
                     batch = fut.result()
-                    # ── PATCH: per-provider logging ────────────────────────
+                    # Per-provider logging.
                     if batch:
                         logger.info(" [%s] query=%r → %d results", pname, q, len(batch))
                         _provider_counts[pname] = _provider_counts.get(pname, 0) + len(batch)
@@ -1145,7 +1145,7 @@ class UnifiedStockImageFetcher:
                 except Exception as exc:
                     logger.warning(" [%s] search failed for %r: %s", pname, q, exc)
 
-        # ── PATCH: Tier 1 result summary ──────────────────────────────────
+        # Tier 1 result summary.
         logger.info("Tier-1 stock API results: %d total | per-provider: %s",
                     len(all_records), _provider_counts)
 
@@ -1344,7 +1344,7 @@ class UnifiedStockImageFetcher:
         if run_face_detection and download:
             unique = self._run_face_detection_batch(unique)
 
-        # ── Step 8: scoring with memoization (PATCH B3-P5) ─────────────────
+        # ── Step 8: scoring with memoization ─────────────────
         for rec in unique:
             _lp = rec.get("local_path", "")
             if _lp and _lp in _SCORE_CACHE:

@@ -29,7 +29,7 @@ import asyncio
 import time
 import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -165,6 +165,36 @@ def _classify_llm_error(exc: Exception) -> str:
         return _FAILURE_NETWORK_TRANSIENT
     return _FAILURE_UNKNOWN
 
+_THINK_OPEN_RE = re.compile(r"<think(?:ing)?>", re.I)
+_THINK_CLOSE_RE = re.compile(r"</think(?:ing)?>", re.I)
+_THINK_BLOCK_RE = re.compile(r"<think(?:ing)?>.*?</think(?:ing)?>", re.I | re.S)
+
+
+def _strip_reasoning(text):
+    """Remove leaked chain-of-thought. Unclosed <think> = ran out mid-thought -> unusable."""
+    if not text:
+        return text
+    t = _THINK_BLOCK_RE.sub("", text)
+    if _THINK_CLOSE_RE.search(t):  # closer without opener
+        t = _THINK_CLOSE_RE.split(t)[-1]
+    if _THINK_OPEN_RE.search(t):
+        return ""
+    return t.strip()
+
+
+_UNSUITABLE_NAME_RE = re.compile(r"guard|safeguard|safety|whisper|orpheus|tts|embed|rerank|coder", re.I)
+_MODEL_SIZE_RE = re.compile(r"(?<![a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])", re.I)
+
+
+def _is_unsuitable_model(model_id: str) -> bool:
+    """Non-chat / specialist / tiny (<=4B) models that cannot write a narration script."""
+    mid = model_id or ""
+    if _UNSUITABLE_NAME_RE.search(mid):
+        return True
+    sizes = [float(s) for s in _MODEL_SIZE_RE.findall(mid)]
+    return bool(sizes) and min(sizes) <= 4.0
+
+
 
 def _extract_choice_content(resp) -> str:
     """Shared OpenAI-compatible response validator (Groq / Cerebras /
@@ -180,8 +210,22 @@ def _extract_choice_content(resp) -> str:
         raise
     except Exception as e:
         raise _ApplicationIncompatibleError(f"unparseable response structure: {e}") from e
+    _fr = getattr(choices[0], "finish_reason", None)
+    _cu = getattr(resp, "usage", None)
+    logger.info(
+        "[LLM USAGE] finish=%s completion_tokens=%s reasoning_tokens=%s",
+        _fr, getattr(_cu, "completion_tokens", None),
+        getattr(getattr(_cu, "completion_tokens_details", None), "reasoning_tokens", None),
+    )
     if not content:
-        raise _ApplicationIncompatibleError("empty/None content")
+        _ch = choices[0]
+        _u = getattr(resp, "usage", None)
+        _rt = getattr(getattr(_u, "completion_tokens_details", None), "reasoning_tokens", None)
+        _rl = len(getattr(_ch.message, "reasoning", None) or "")
+        raise _ApplicationIncompatibleError(
+            f"empty/None content (finish_reason={getattr(_ch, 'finish_reason', None)} "
+            f"reasoning_tokens={_rt} reasoning_chars={_rl} "
+            f"completion_tokens={getattr(_u, 'completion_tokens', None)})")
     return content
 
 
@@ -468,7 +512,8 @@ class _LLMModelRegistry:
         candidate_ids = set(static_bootstrap) | set(provider_recs.keys())
         if restrict_to is not None:
             candidate_ids &= set(restrict_to)
-        eligible = [m for m in candidate_ids if not self.is_blocked(provider, m, now)]
+        eligible = [m for m in candidate_ids
+                    if not self.is_blocked(provider, m, now) and not _is_unsuitable_model(m)]
 
         def tier(mid: str) -> int:
             r = provider_recs.get(mid)
@@ -584,7 +629,7 @@ You are a YouTube Shorts specialist. You extract or write standalone 15–30 sec
 Each clip must open with a hook, stand completely alone (no context needed), and deliver one sharp insight.
 Write for spoken delivery. Be punchy. Be clear. Be impossible to scroll past."""
 
-# ── PATCH: scene-query generation (BLOCK 1) has been moved OUT of this
+# Scene-query generation (BLOCK 1) is handled outside this
 # suffix and out of the main narration call entirely — see
 # `_SCENE_QUERY_SYSTEM` and `_generate_scene_queries_for_script()` below.
 #
@@ -599,7 +644,7 @@ Write for spoken delivery. Be punchy. Be clear. Be impossible to scroll past."""
 # complete result — with no check against how many sentences actually
 # needed scene queries.
 #
-# Fix: scene queries are now generated in their own dedicated LLM call
+# scene queries are now generated in their own dedicated LLM call
 # AFTER the final narration text is known (post word-count retry), sized
 # to the actual number of narration sentences, and validated for
 # completeness (exact array-count match) with retries on truncation.
@@ -656,7 +701,7 @@ Rules for BLOCK 2:
 - description: structured as hook paragraph, then chapter markers (0:00 - Chapter Title), then 3-5  takeaways, then CTA, then hashtags.
 - seo_tags: 10-15 tags mixing primary keywords, long-tail phrases, and beginner queries. No filler like "video" or "youtube".
 - topic_dna: a short internal classifier string, not shown to viewers.
-- thumbnail_text: exactly 3 ALL-CAPS options, 3-6 words each, each naming something specific from the script.
+- - thumbnail_text: exactly 3 ALL-CAPS options, 3-6 words each. Each must name something specific that THIS script actually covers, use only facts and numbers the script states, and take a different angle. Never invent statistics, diagnoses, outcomes or urgency the script does not support. No unsupported sensational medical claims. No generic filler ("COMPLETE GUIDE", "THE TRUTH ABOUT"). Must NOT reuse the first words of any title you write.
 Return every key in the schema. Never omit keys. If uncertain, return [] or "" instead.
 No explanations. No markdown code fences.
 ===END_VISUAL_META===
@@ -665,7 +710,7 @@ No explanations. No markdown code fences.
 
 def _merge_scene_suffix(base_system: str, tone: str) -> str:
     """Append visual-metadata (BLOCK 2 only) instructions to the system prompt.
-    PATCHED: scene queries (formerly BLOCK 1) are no longer requested here —
+     scene queries (formerly BLOCK 1) are no longer requested here —
     see _SCENE_QUERY_SYSTEM and _generate_scene_queries_for_script()."""
     return base_system + _VISUAL_META_SUFFIX
 
@@ -798,6 +843,7 @@ _MAX_TOKENS_CEILING       = 12000  # sane upper bound so a malformed/huge durati
                                     # string can never request an unbounded budget
 _HARD_CEIL_MIN_MARGIN     = 20    # floor-word margin above soft_ceil, see above
 _HARD_CEIL_MARGIN_RATIO   = 0.10  # proportional margin above soft_ceil, see above
+_MAX_RECOVERY_ATTEMPTS    = 2     # extra untried-provider attempts before the template fallback
 
 
 def _script_word_budget(duration: str, target_words: int, include_scene_queries: bool = True) -> Dict:
@@ -823,7 +869,12 @@ def _script_word_budget(duration: str, target_words: int, include_scene_queries:
         floor     = int(target_words * 0.80)
         soft_ceil = int(target_words * 1.20)
 
-    hard_ceil = soft_ceil + max(_HARD_CEIL_MIN_MARGIN, int(target_words * _HARD_CEIL_MARGIN_RATIO))
+    # Single proportional acceptance ceiling = target * (class ratio + 10%), with no
+    # absolute-word floor. A script at or below it is accepted exactly as generated;
+    # above it is rejected into the existing retry/recovery path. soft_ceil is set
+    # equal to hard_ceil so the former retry-and-maybe-replace band between them is gone.
+    hard_ceil = soft_ceil + int(target_words * _HARD_CEIL_MARGIN_RATIO)
+    soft_ceil = hard_ceil
 
     max_tokens = int(hard_ceil * _TOKENS_PER_WORD) + _TOKEN_SAFETY_MARGIN
     if include_scene_queries:
@@ -879,9 +930,10 @@ class Three6TeensScriptAgent:
     # able to permanently block a newly discovered model, nor does removing
     # a dead entry here do anything but tidy the bootstrap set.
     _GROQ_MODELS = [
+        "qwen/qwen3.8-27b",
         "openai/gpt-oss-120b",
     ]
-    # PATCH: Groq's /v1/models discovery returns the account's ENTIRE model
+    # Groq's /v1/models discovery returns the account's ENTIRE model
     # catalog (chat models, language-specialist models, even TTS models),
     # and ranked()'s ordering is purely health/latency/recency-based with no
     # capability or task-fit awareness. A never-tried model defaults to
@@ -893,11 +945,9 @@ class Three6TeensScriptAgent:
     # validators. Restrict Groq candidates to this vetted set regardless of
     # what live discovery finds.
     _GROQ_ALLOWED_MODELS = {
+        "qwen/qwen3.8-27b",
         "openai/gpt-oss-120b",
-        "groq/compound",
-        "groq/compound-mini",
     }
-
     _CEREBRAS_MODELS = [
         "gpt-oss-120b",
     ]
@@ -964,16 +1014,16 @@ class Three6TeensScriptAgent:
         # dicts, and the _provider_health / _429_count dicts.
         self._registry = _LLMModelRegistry()
         self._last_success_provider: Optional[str] = None
-        # PATCH: best-effort model tracking (for scene-query logging) — set by
+        # best-effort model tracking (for scene-query logging) — set by
         # the provider _call_* methods right before a successful return.
         self._last_success_model: Optional[str] = None
-        # PATCH: explicit completeness flag for the dedicated scene-query call —
+        # explicit completeness flag for the dedicated scene-query call —
         # None = not yet run this generation, True = exact sentence-count match,
         # False = exhausted retries without a complete match (partial/None result).
         self._scene_queries_complete: Optional[bool] = None
-        # FIX: _run_metadata_complete is reset at the top of each generate() call
+        # _run_metadata_complete is reset at the top of each generate() call
         self._run_metadata_complete: bool = False
-        # FIX: instance-level (not class-level) last-success and hook cooldown tracking
+        # instance-level (not class-level) last-success and hook cooldown tracking
         self._or_last_success: Optional[str] = None
         self._used_hook_sigs: set = set()
 
@@ -987,7 +1037,7 @@ class Three6TeensScriptAgent:
                 logger.warning("Groq init failed: %s", e)
 
         # ── Cerebras — deferred client creation until first use ───────────────
-        # PATCH 1: Store key only. Client created on first _call_cerebras() call.
+        # Store the key only; create the client on the first _call_cerebras() call.
         # Avoids TCP/SSL warmup cost (~5-8s) at startup when Groq is healthy.
         self._cerebras_api_key = os.getenv("CEREBRAS_API_KEY", "")
         if not _CEREBRAS_OK:
@@ -999,14 +1049,18 @@ class Three6TeensScriptAgent:
             logger.info(" Cerebras deferred (client created on first use)")
 
         # ── SambaNova — deferred client creation until first use ──────────────
-        # PATCH 1: Store key only. Client created on first _call_sambanova() call.
+        # Store the key only; create the client on the first _call_sambanova() call.
         self._sambanova_api_key = os.getenv("SAMBANOVA_API_KEY", "")
         if self._sambanova_api_key and _SAMBANOVA_OK:
             logger.info(" SambaNova deferred (client created on first use)")
 
         # ── Gemini — deferred client creation until first use ─────────────────
-        # PATCH 1: Store key only. Client created on first _call_gemini() call.
-        self._gemini_api_key = os.getenv("GOOGLE_API_KEY", "")
+        # Store the key only; create the client on the first _call_gemini() call.
+        self._gemini_api_key = (
+            os.getenv("GEMINI_API_KEY", "").strip()
+            or os.getenv("GOOGLE_API_KEY", "").strip()
+            or os.getenv("GOOGLE_AI_API_KEY", "").strip()
+        )
         if self._gemini_api_key and _GEMINI_OK:
             logger.info(" Gemini deferred (client created on first use)")
 
@@ -1026,7 +1080,7 @@ class Three6TeensScriptAgent:
             self._cloudflare_api_key = ""
 
         # ── OpenRouter — deferred client creation until first use ─────────────
-        # PATCH 1: Store key only. Client created on first _call_openrouter() call.
+        # Store the key only; create the client on the first _call_openrouter() call.
         self._openrouter_api_key = openrouter_api_key or os.getenv("OPENROUTER_API_KEY", "")
         if self._openrouter_api_key and _OR_OK:
             logger.info(" OpenRouter deferred (client created on first use)")
@@ -1074,7 +1128,7 @@ class Three6TeensScriptAgent:
         custom_instructions : any extra prompt instructions
         mode                : "youtube" (full paragraphs, emotional) | "tts" (cleaner pacing)
         """
-        # FIX: reset per-run state at the start of every generate() call
+        # reset per-run state at the start of every generate() call
         self._run_metadata_complete = False
         self._scene_queries: Optional[List[List[str]]] = None
         self._scene_queries_complete: Optional[bool] = None
@@ -1087,7 +1141,7 @@ class Three6TeensScriptAgent:
         target_words = self._duration_to_words(duration)
         audience_text = _AUDIENCE.get(audience, f"Write specifically for: {audience}.")
 
-        # ── PATCH (Phase 1 — token economy + hard-reject ceiling) ─────────────
+        # Token economy and hard-reject ceiling.
         _budget = _script_word_budget(duration, target_words, include_scene_queries=True)
         _RETRY_FLOOR = _budget["floor"]
         _RETRY_CEIL = _budget["soft_ceil"]
@@ -1110,6 +1164,7 @@ class Three6TeensScriptAgent:
             include_scene_queries=True,
             max_tokens=_max_tokens,
         )
+        _tried_providers = {self._last_success_provider} if self._last_success_provider else set()
 
         actual_words = len(script_raw.split())
 
@@ -1175,7 +1230,7 @@ class Three6TeensScriptAgent:
                     f"Preserve documentary quality and emotional flow."
                 )
 
-            # PATCH 2: small pre-retry cooldown to avoid immediate Groq 429 burst.
+            # Use a small pre-retry cooldown to avoid an immediate Groq 429 burst.
             if self._last_success_provider == "groq":
                 logger.info("[LLM] pre-retry cooldown=4s (groq burst prevention)")
                 await asyncio.sleep(4)
@@ -1188,6 +1243,8 @@ class Three6TeensScriptAgent:
                 is_retry=True,
                 max_tokens=_max_tokens,
             )
+            if self._last_success_provider:
+                _tried_providers.add(self._last_success_provider)
 
             if retry_raw:
                 retry_words = len(retry_raw.split())
@@ -1201,15 +1258,56 @@ class Three6TeensScriptAgent:
                         f"retry actual_words={retry_words} hard_ceil={_HARD_CEIL} target={target_words}",
                     )
 
-                # ── FIXED: retry acceptance with floor enforcement ──
+                # Retry acceptance with floor enforcement.
                 if actual_words < _RETRY_FLOOR and retry_words >= _RETRY_FLOOR and not retry_over_hard:
                     script_raw = retry_raw
                     logger.info("[LLM] Retry accepted (expanded): %d words", retry_words)
                 elif actual_words > _RETRY_CEIL and retry_words < actual_words and not retry_over_hard:
                     script_raw = retry_raw
                     logger.info("[LLM] Retry accepted (compressed): %d words", retry_words)
+                elif retry_over_hard:
+                    # Retry still over the ceiling: before the template fallback, try up to
+                    # _MAX_RECOVERY_ATTEMPTS providers not yet used for this script. The first
+                    # script inside [floor, ceiling] is accepted exactly as generated.
+                    script_raw = None
+                    for _n in range(_MAX_RECOVERY_ATTEMPTS):
+                        _extra_raw = await self._generate_script_only(
+                            topic, duration, target_words, tone, audience_text,
+                            outline, custom_instructions, mode,
+                            extra_instruction=length_instruction,
+                            include_scene_queries=True,
+                            is_retry=True,
+                            max_tokens=_max_tokens,
+                            exclude_providers=_tried_providers,
+                        )
+                        _extra_provider = self._last_success_provider
+                        if not _extra_raw or not _extra_provider or _extra_provider in _tried_providers:
+                            break  # no untried provider answered - chain exhausted
+                        _tried_providers.add(_extra_provider)
+                        _extra_words = len(_extra_raw.split())
+                        if _RETRY_FLOOR <= _extra_words <= _RETRY_CEIL:
+                            script_raw = _extra_raw
+                            logger.info(
+                                "[LLM] Recovery attempt %d accepted (provider=%s): %d words",
+                                _n + 1, _extra_provider, _extra_words,
+                            )
+                            break
+                        if _extra_words > _HARD_CEIL:
+                            self._registry.record_failure(
+                                _extra_provider,
+                                getattr(self, "_last_success_model", None) or "unknown",
+                                _FAILURE_OUTPUT_TOO_LONG,
+                                f"recovery actual_words={_extra_words} hard_ceil={_HARD_CEIL} target={target_words}",
+                            )
+                    if script_raw is None:
+                        script_raw = self._fallback_script(topic, duration)
+                        logger.warning(
+                            "[LLM] Hard-reject recovery: retry and %d recovery attempt(s) over/outside "
+                            "window (retry=%d words, hard_ceil=%d) - using deterministic template fallback",
+                            _MAX_RECOVERY_ATTEMPTS, retry_words, _HARD_CEIL,
+                        )
                 elif actual_words < _RETRY_FLOOR:
-                    # FIX: retry ran but still below floor — use deterministic fallback
+                    # retry ran but still below floor — use deterministic fallback
                     script_raw = self._fallback_script(topic, duration)
                     logger.warning(
                         "[LLM] Short-reject recovery: retry still under floor "
@@ -1217,7 +1315,7 @@ class Three6TeensScriptAgent:
                         retry_words, _RETRY_FLOOR,
                     )
                 elif _hard_reject:
-                    # FIX: retry ran but still over hard_ceil — use deterministic fallback
+                    # retry ran but still over hard_ceil — use deterministic fallback
                     script_raw = self._fallback_script(topic, duration)
                     logger.warning(
                         "[LLM] Hard-reject recovery: retry also exceeded hard_ceil "
@@ -1230,7 +1328,7 @@ class Three6TeensScriptAgent:
                         actual_words, retry_words,
                     )
             elif _hard_reject or actual_words < _RETRY_FLOOR:
-                # FIX: no retry output AND original was rejected (too long or too short)
+                # no retry output AND original was rejected (too long or too short)
                 script_raw = self._fallback_script(topic, duration)
                 logger.warning(
                     "[LLM] %s recovery (no retry output): using deterministic template fallback",
@@ -1293,7 +1391,7 @@ class Three6TeensScriptAgent:
             if meta:
                 self._run_metadata_complete = True
 
-        # ── PATCH: build domain_hint from topic_classifier ────────────────────
+        # Build domain_hint from topic_classifier.
         _domain_hint = {}
         try:
             from topic_classifier import classify_topic as _classify_topic
@@ -1350,7 +1448,7 @@ class Three6TeensScriptAgent:
 
     async def _generate_hooks(self, topic: str, tone: str) -> List[str]:
         """Internal hook generator. Returns list[str] with 5 hooks."""
-        # PATCH 4: stagger metadata calls on Groq to avoid burst 429s.
+        # Stagger metadata calls on Groq to avoid burst 429s.
         if self._last_success_provider == "groq":
             await asyncio.sleep(2)
 
@@ -1475,6 +1573,7 @@ CLIP 3:
             include_scene_queries: bool = True,
             is_retry: bool = False,
             max_tokens: int = 8000,
+            exclude_providers: Optional[set] = None,
     ) -> str:
         """
         Generate main script. When include_scene_queries=True the LLM also
@@ -1486,7 +1585,7 @@ CLIP 3:
         doesn't compute a budget — normal callers (generate()) always pass
         an explicit value sized to the request.
 
-        PATCHED: scene queries (formerly BLOCK 1) are no longer requested or
+         scene queries (formerly BLOCK 1) are no longer requested or
         parsed here — they are generated by a separate, dedicated call
         (_generate_scene_queries_for_script) after the final accepted
         narration is known. See the comment above _VISUAL_META_SUFFIX.
@@ -1523,7 +1622,7 @@ CLIP 3:
         if include_scene_queries:
             system = _merge_scene_suffix(system, tone)
 
-        # FIX: prompt word-count range now matches the actual acceptance window (±15%)
+        # prompt word-count range now matches the actual acceptance window (±15%)
         # instead of an impossible ±15-word band that always triggered retries.
         if target_words <= 90:  # short-form — wide band
             prompt_min = int(target_words * 0.70)
@@ -1564,7 +1663,7 @@ CLIP 3:
         )
 
         # ── STEP 1: call the LLM ───────────────────────────────────────────────
-        # PATCH: sanity floor so a near-empty/refusal-style completion
+        # sanity floor so a near-empty/refusal-style completion
         # (e.g. Groq returning a handful of words for a multi-minute
         # script) is treated as a provider failure and retried on the
         # next candidate, instead of being accepted as this model's
@@ -1574,6 +1673,7 @@ CLIP 3:
         raw = await self._call_api(
             system, user, max_tokens=max_tokens, deprioritize_last=is_retry,
             min_words=max(10, int(prompt_min * 0.3)),
+            exclude=exclude_providers,
         )
         if not raw:
             logger.warning("[LLM] template fallback last resort — all providers failed")
@@ -1581,8 +1681,8 @@ CLIP 3:
             return raw
 
         # ── STEP 2: split script from JSON blocks FIRST, then optionally trim script part only ──
-        # PATCHED: do NOT count or trim the JSON payload as part of the narration word count.
-        # PATCHED: scene queries (BLOCK 1) are no longer requested in this call — the only
+        # Do not count or trim the JSON payload as part of the narration word count.
+        # Scene queries (BLOCK 1) are no longer requested in this call; the only
         # JSON block that can appear here now is BLOCK 2 (visual metadata), marked by
         # "===VISUAL_META_JSON===". The old "===SCENE_QUERIES_JSON===" marker is still
         # checked defensively in case any cached/legacy prompt still emits it, so a stray
@@ -1632,7 +1732,7 @@ CLIP 3:
             )
 
         # ── STEP 4: extract BLOCK 2 (visual meta) ──────────────────────────────
-        # PATCHED: BLOCK 1 (scene queries) is no longer generated or parsed here.
+        # BLOCK 1 (scene queries) is no longer generated or parsed here.
         # It is now generated by a dedicated, isolated call — see
         # _generate_scene_queries_for_script() — invoked by generate() once the
         # FINAL accepted narration text is known. This both frees the full
@@ -1682,7 +1782,7 @@ CLIP 3:
     @staticmethod
     def _trim_to_target(script: str, target_words: int) -> str:
         """
-        PATCHED: trim from the end of the script at sentence boundaries only.
+         trim from the end of the script at sentence boundaries only.
         Never cuts mid-sentence. Trims at most 12 % of target; preserves trailing CTA/disclaimer.
         """
         import re as _re_trim
@@ -1745,7 +1845,7 @@ CLIP 3:
                 " Scene query JSON parse failed: %s — attempting partial recovery", e
             )
 
-        # ── PATCH: partial recovery for truncated/malformed JSON ──
+        # Partial recovery for truncated or malformed JSON.
         # Top-level shape is always [ ["q1","q2",...], ["q1",...], ... ] —
         # one inner array per narration sentence. A single truncated or
         # malformed inner array (e.g. an unterminated string from an LLM
@@ -1858,11 +1958,19 @@ CLIP 3:
         total_attempts = self._SCENE_QUERY_MAX_RETRIES + 1
         best_result: Optional[List[List[str]]] = None
         best_count = -1
+        _seen: Dict = {"best": None, "count": -1}
+
+        def _validate(text: str) -> bool:
+            _p, _ok = self._parse_scene_queries_strict(text, expected)
+            _n = len(_p) if _p else 0
+            if _n > _seen["count"]:
+                _seen["best"], _seen["count"] = _p, _n
+            return _ok
 
         for attempt in range(1, total_attempts + 1):
             raw = await self._call_api(
                 _SCENE_QUERY_SYSTEM, user, max_tokens=est_tokens,
-                deprioritize_last=(attempt > 1),
+                deprioritize_last=(attempt > 1), validator=_validate,
             )
             provider_used = self._last_success_provider if raw else None
             model_used = getattr(self, "_last_success_model", None) if raw else None
@@ -1898,6 +2006,8 @@ CLIP 3:
                     batch_index, total_batches, got, expected, attempt + 1, total_attempts,
                 )
 
+        if _seen["count"] > best_count:
+            best_result, best_count = _seen["best"], _seen["count"]
         logger.warning(
             " [SceneQueries] batch=%d/%d exhausted %d attempt(s) — expected=%d best_recovered=%d",
             batch_index, total_batches, total_attempts, expected, max(best_count, 0),
@@ -1984,7 +2094,7 @@ CLIP 3:
 
     async def _generate_metadata(self, topic: str, script_preview: str, tone: str) -> Dict:
         """Generate titles, description, tags, thumbnail — separate lightweight call."""
-        # PATCH 4: stagger metadata calls on Groq to avoid burst 429s.
+        # Stagger metadata calls on Groq to avoid burst 429s.
         if self._last_success_provider == "groq":
             await asyncio.sleep(2)
 
@@ -2014,14 +2124,17 @@ CLIP 3:
     beginner queries. No spam. No repetition. No generic filler like "video" or "youtube".)
 
     THUMBNAIL:
-    Rules: ALL-CAPS. 3–6 words. Must name something SPECIFIC from the script (a symptom, organ, mechanism, concept). NO generic templates (no "SILENT X DAMAGE", no "THE TRUTH ABOUT", no "SHOCKING REALITY"). Each option must be different in emotional angle.
-    Option 1: (conflict or physical threat — e.g. "YOUR KIDNEYS ARE SHUTTING DOWN")
-    Option 2: (urgent specific claim — e.g. "STROKE STARTS 10 YEARS EARLIER")
-    Option 3: (curiosity gap with specific noun — e.g. "DOCTORS IGNORED THIS SIGNAL")"""
+    Rules: ALL-CAPS. 3–6 words. Each option must name something SPECIFIC that the topic and script actually cover (a symptom, organ, mechanism, concept, or a number the script states). Be truthful: use only facts and numbers supported by the script. Do NOT invent statistics, diagnoses, outcomes, timelines or urgency the script does not state, and avoid unsupported sensational medical claims. Do NOT copy or reuse the first words of any title above; use different wording. NO generic filler ("COMPLETE GUIDE", "EVERYTHING YOU NEED TO KNOW", "THE TRUTH ABOUT", "SHOCKING REALITY", "MYTH VS TRUTH"). Each option must take a different angle. The examples show format only; never reuse their words.
+    Option 1: (the specific subject plus a concrete count or fact from the script — e.g. "3 RISKS OF SKIPPING SLEEP")
+    Option 2: (a specific question or contrast the script answers — e.g. "WHAT SALT REALLY DOES")
+    Option 3: (a curiosity gap on a specific noun the script explains — e.g. "THE ROLE OF YOUR LIVER")"""
 
         raw = await self._call_api_with_models(
             _METADATA_SYSTEM, prompt, max_tokens=1800,
             or_models=self._OR_MODELS_METADATA,
+            validator=lambda t: bool(re.search(
+                r"(?im)^\s*(TITLES?|DESCRIPTION|TAGS|THUMBNAIL):", t,
+            )),
         )
         if not raw:
             return self._fallback_metadata(topic)
@@ -2112,7 +2225,9 @@ CLIP 3:
     async def _call_api(self, system: str, user: str, max_tokens: int = 8000,
                         deprioritize_last: bool = False,
                         or_restrict: Optional[List[str]] = None,
-                        min_words: int = 0) -> Optional[str]:
+                        min_words: int = 0,
+                        exclude: Optional[set] = None,
+                        validator: Optional[Callable[[str], bool]] = None) -> Optional[str]:
         """Strict sequential provider chain — NO concurrent execution.
         Candidate models per provider now come from the unified discovery/
         health registry (self._registry) rather than static lists alone.
@@ -2133,6 +2248,9 @@ CLIP 3:
 
         for _provider in _providers:
             text: Optional[str] = None
+
+            if exclude and _provider in exclude:
+                continue  # already used for this script - never ping-pong back
 
             if self._registry.provider_hold_active(_provider):
                 logger.debug("[LLM ACCOUNT] provider=%s status=hold — skipping", _provider)
@@ -2162,6 +2280,7 @@ CLIP 3:
                 logger.info("[LLM] switching_provider=openrouter")
                 text = await self._call_openrouter(
                     system, user, min(max_tokens, 4096), restrict_models=or_restrict,
+                    validator=validator,
                 )
 
             elif _provider == "ollama":
@@ -2174,8 +2293,9 @@ CLIP 3:
             else:
                 continue
 
+            text = _strip_reasoning(text) if text else text
             if text:
-                # PATCH: min_words gate — narration-only word count, JSON
+            # min_words gate — narration-only word count, JSON
                 # metadata tail (visual meta / legacy scene queries) is
                 # stripped before counting so an appended JSON block can't
                 # mask a suspiciously short (e.g. refusal-style) narration.
@@ -2205,13 +2325,16 @@ CLIP 3:
             user: str,
             max_tokens: int = 1800,
             or_models: Optional[List[str]] = None,
+            validator: Optional[Callable[[str], bool]] = None,
     ) -> Optional[str]:
         """Call API with an optional OpenRouter task-specific model
         restriction (e.g. metadata generation's smaller candidate set).
         Passed through as a registry allowlist rather than mutating
         self._OR_MODELS, so it composes correctly with live discovery
         instead of silently widening/narrowing the discovered pool."""
-        return await self._call_api(system, user, max_tokens, or_restrict=or_models)
+        return await self._call_api(
+            system, user, max_tokens, or_restrict=or_models, validator=validator,
+        )
 
     # ── Live discovery adapters ───────────────────────────────────────────────
     # Each adapter does ONLY provider-specific catalog querying + metadata
@@ -2459,6 +2582,8 @@ CLIP 3:
         candidates = self._registry.ranked(
             "groq", self._GROQ_MODELS, restrict_to=self._GROQ_ALLOWED_MODELS,
         )
+        if not candidates:
+            logger.warning("[LLM FAILURE] provider=groq no_eligible_models (all blocked/quarantined in registry)")
 
         for model in candidates:
             cap = self._registry.capability_max_tokens("groq", model)
@@ -2469,7 +2594,7 @@ CLIP 3:
                     model, max_tokens, effective_mt,
                 )
 
-            # PATCH: bounded same-model retry for HTTP 413 (request too
+            # bounded same-model retry for HTTP 413 (request too
             # large). One retry only — this is not a general retry loop,
             # it exists solely to recover from an oversized max_tokens
             # request before falling through to the next model/provider.
@@ -2484,8 +2609,12 @@ CLIP 3:
                                 {"role": "user",   "content": user},
                             ],
                             temperature=0.82,
-                            max_tokens=mt,
+                            max_tokens=mt + (2048 if "gpt-oss" in m else 0),
                             timeout=45,
+                            extra_body=(
+                                {"reasoning_effort": "low", "include_reasoning": False}
+                                if "gpt-oss" in m else None
+                            ),
                         )
                         return _extract_choice_content(resp)
 
@@ -2503,7 +2632,7 @@ CLIP 3:
                     logger.info("[LLM SUCCESS] provider=groq model=%s", model)
                     self._registry.record_success("groq", model, latency=time.time() - _t0)
                     self._registry.reset_429("groq")
-                    self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                    self._last_success_model = model  # telemetry for scene-query logging
                     return text
 
                 except Exception as e:
@@ -2587,7 +2716,7 @@ CLIP 3:
                 logger.info("[LLM SUCCESS] provider=cerebras model=%s", model)
                 self._registry.record_success("cerebras", model, latency=time.time() - _t0)
                 self._registry.reset_429("cerebras")
-                self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                self._last_success_model = model  # telemetry for scene-query logging
                 return text
             except Exception as e:
                 fc = _classify_llm_error(e)
@@ -2654,7 +2783,7 @@ CLIP 3:
                 logger.info("[LLM SUCCESS] provider=sambanova model=%s", model)
                 self._registry.record_success("sambanova", model, latency=time.time() - _t0)
                 self._registry.reset_429("sambanova")
-                self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                self._last_success_model = model  # telemetry for scene-query logging
                 return text
             except Exception as e:
                 fc = _classify_llm_error(e)
@@ -2709,8 +2838,18 @@ CLIP 3:
                     )
                     resp = _model_obj.generate_content(
                         u,
-                        generation_config={"max_output_tokens": mt, "temperature": 0.82},
+                        generation_config={"max_output_tokens": mt + 4096, "temperature": 0.82},
                     )
+                    try:
+                        _um = getattr(resp, "usage_metadata", None)
+                        logger.info(
+                            "[LLM GEMINI] model=%s finish=%s out_tok=%s total_tok=%s max=%d",
+                            m, resp.candidates[0].finish_reason,
+                            getattr(_um, "candidates_token_count", None),
+                            getattr(_um, "total_token_count", None), mt,
+                        )
+                    except Exception:
+                        pass
                     text = getattr(resp, "text", None)
                     if not text:
                         # Gemini's SDK shape differs from the OpenAI-style
@@ -2727,7 +2866,7 @@ CLIP 3:
                 logger.info("[LLM SUCCESS] provider=gemini model=%s", model)
                 self._registry.record_success("gemini", model, latency=time.time() - _t0)
                 self._registry.reset_429("gemini")
-                self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                self._last_success_model = model  # telemetry for scene-query logging
                 return text
             except Exception as e:
                 fc = _classify_llm_error(e)
@@ -2797,7 +2936,7 @@ CLIP 3:
                 logger.info("[LLM SUCCESS] provider=cloudflare model=%s", model)
                 self._registry.record_success("cloudflare", model, latency=time.time() - _t0)
                 self._registry.reset_429("cloudflare")
-                self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                self._last_success_model = model  # telemetry for scene-query logging
                 return text
             except Exception as e:
                 fc = _classify_llm_error(e)
@@ -2822,6 +2961,7 @@ CLIP 3:
     async def _call_openrouter(
             self, system: str, user: str, max_tokens: int,
             restrict_models: Optional[List[str]] = None,
+            validator: Optional[Callable[[str], bool]] = None,
     ) -> Optional[str]:
         if self._registry.provider_hold_active("openrouter"):
             logger.debug("⏸ OpenRouter on account hold — skipping")
@@ -2862,6 +3002,8 @@ CLIP 3:
             try:
                 _or_attempts = 2  # retry once on provider errors
                 _text = None
+                _finish = None       # finish_reason of the returned completion
+                _rlen = None         # message.reasoning length, only if the SDK exposes it
                 _last_exc: Optional[Exception] = None
                 _t0 = time.time()
 
@@ -2876,31 +3018,104 @@ CLIP 3:
                             temperature=0.82,
                             max_tokens=mt,
                         )
-                        return _extract_choice_content(resp)
+                        try:
+                            _c = _extract_choice_content(resp)
+                        except _ApplicationIncompatibleError:
+                            try:
+                                _fr = resp.choices[0].finish_reason
+                            except Exception:
+                                _fr = None
+                            logger.warning(
+                                "[LLM OR] model=%s finish_reason=%s content=unusable", m, _fr,
+                            )
+                            raise
+                        _fr = _rl = None
+                        try:
+                            _ch = resp.choices[0]
+                            _fr = getattr(_ch, "finish_reason", None)
+                            _rs = getattr(_ch.message, "reasoning", None)
+                            if isinstance(_rs, str):
+                                _rl = len(_rs)  # length only — never the reasoning text
+                        except Exception:
+                            pass
+                        return _c, _fr, _rl
 
                     try:
-                        _text = await loop.run_in_executor(None, _sync)
+                        _text, _finish, _rlen = await asyncio.wait_for(
+                            loop.run_in_executor(None, _sync),
+                            timeout=_LLM_REQUEST_TIMEOUT_SECONDS,
+                        )
+                    except asyncio.TimeoutError:
+                        # Wall-clock timeout: classified NETWORK_TRANSIENT by the outer
+                        # handler; go straight to the next model, no same-model retry.
+                        _last_exc = asyncio.TimeoutError(
+                            f"wall-clock timeout after {_LLM_REQUEST_TIMEOUT_SECONDS:.0f}s"
+                        )
+                        _text = None
+                        break
                     except Exception as _inner_e:
                         _last_exc = _inner_e
                         _text = None
+                        if _classify_llm_error(_inner_e) not in (
+                                _FAILURE_PROVIDER_TRANSIENT,
+                                _FAILURE_NETWORK_TRANSIENT,
+                                _FAILURE_RATE_LIMITED,
+                        ):
+                            break  # not worth re-sending to the same model
                     if _text:
                         break
                     if _or_attempt < _or_attempts - 1:
                         await asyncio.sleep(3)
 
                 if _text:
+                    _preview = "".join(
+                        c for c in " ".join(_text.split()) if c.isprintable()
+                    )[:80]
+                    logger.info(
+                        "[LLM OR] model=%s finish_reason=%s chars=%d%s preview=%r",
+                        model, _finish, len(_text),
+                        f" reasoning_chars={_rlen}" if _rlen is not None else "",
+                        _preview,
+                    )
+                    self._registry.reset_429("openrouter")
+                    self._last_success_model = model  # telemetry for scene-query logging
+                    if _finish == "length":
+                        # Truncated output: hand the text to the caller (which validates
+                        # it), but do not record the model as healthy / promote it.
+                        logger.warning(
+                            "[LLM FAILURE] provider=openrouter model=%s class=%s "
+                            "reason=finish_reason=length — content returned, model not promoted",
+                            model, _FAILURE_APP_INCOMPATIBLE,
+                        )
+                        self._registry.record_failure(
+                            "openrouter", model, _FAILURE_APP_INCOMPATIBLE,
+                            "finish_reason=length (truncated output)",
+                        )
+                        if validator is not None and not validator(_text):
+                            continue  # already attributed above; try next candidate
+                        return _text
+                    if validator is not None and not validator(_text):
+                        logger.warning(
+                            "[LLM FAILURE] provider=openrouter model=%s class=%s "
+                            "reason=task_validation_failed — trying next model",
+                            model, _FAILURE_APP_INCOMPATIBLE,
+                        )
+                        self._registry.record_failure(
+                            "openrouter", model, _FAILURE_APP_INCOMPATIBLE,
+                            "task validation failed (HTTP 200, invalid task output)",
+                        )
+                        continue
                     logger.info("[LLM SUCCESS] provider=openrouter model=%s", model)
                     self._registry.record_success("openrouter", model, latency=time.time() - _t0)
-                    self._registry.reset_429("openrouter")
                     self._or_last_success = model
-                    self._last_success_model = model  # PATCH: telemetry for scene-query logging
                     return _text
 
                 if _last_exc is not None:
                     raise _last_exc
 
             except Exception as e:
-                fc = _classify_llm_error(e)
+                fc = (_FAILURE_NETWORK_TRANSIENT if isinstance(e, asyncio.TimeoutError)
+                      else _classify_llm_error(e))
                 self._registry.record_failure("openrouter", model, fc, str(e))
                 if fc in (_FAILURE_AUTH, _FAILURE_ACCESS_DENIED, _FAILURE_ACCOUNT_QUOTA):
                     self._registry.set_provider_hold(
@@ -2974,7 +3189,7 @@ CLIP 3:
                 text = await asyncio.wait_for(loop.run_in_executor(None, _sync), timeout=95)
                 logger.info("[LLM SUCCESS] provider=ollama model=%s", model)
                 self._registry.record_success("ollama", model, latency=time.time() - _t0)
-                self._last_success_model = model  # PATCH: telemetry for scene-query logging
+                self._last_success_model = model  # telemetry for scene-query logging
                 return text
             except Exception as e:
                 fc = _classify_llm_error(e)
@@ -3095,10 +3310,15 @@ CLIP 3:
         _junk = set("-=*_#~ ")
         _pre = re.compile(r"^\W*(?:ok(?:ay)?|sure|certainly|of course|absolutely|alright|great|here(?:'s|\s+is|\s+are)|below\s+is)\b[^\n]{0,200}?\b(?:script|narration|voice-?over)\b", re.I)
         _post = re.compile(r"^\W*(?:word\s*count|note\s*:|let me know|i hope|feel free|this script)", re.I)
+        # standalone wrapper/heading line ("Start Script", "**End of Script**", "[Narration]:", "Voice-over")
+        # — whole line only, optional markdown/bracket/colon decoration; sentences are never matched.
+        _wrap = re.compile(
+            r"^[\s\W_]*(?:(?:start|begin|end)(?:\s+of)?(?:\s+the)?\s+(?:script|narration|voice-?\s?over)"
+            r"|narration|voice-?\s?over)[\s\W_]*$", re.I)
         ln = text.strip().split("\n")
         while ln:
             s = ln[0].strip()
-            if not s or set(s) <= _junk:
+            if not s or set(s) <= _junk or _wrap.match(s):
                 ln.pop(0)
             elif _pre.match(s):
                 ln.pop(0)
@@ -3106,7 +3326,7 @@ CLIP 3:
                     ln.insert(0, s.split(":", 1)[1].strip())
             else:
                 break
-        while ln and (not ln[-1].strip() or set(ln[-1].strip()) <= _junk or _post.match(ln[-1].strip())):
+        while ln and (not ln[-1].strip() or set(ln[-1].strip()) <= _junk or _post.match(ln[-1].strip()) or _wrap.match(ln[-1].strip())):
             ln.pop()
         text = "\n".join(ln).strip()
         if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'“":
@@ -3247,7 +3467,7 @@ CLIP 3:
 
         result = "\n\n".join(script_parts)
         # Trim to approximately target_words (±5%)
-        # Replace the word-slice block with:
+        # the word-slice block with:
         words = result.split()
         _hard_ceil = int(target_words * 1.05)
         if len(words) > _hard_ceil:
@@ -3272,7 +3492,7 @@ CLIP 3:
         return Three6TeensScriptAgent._fallback_script_text(topic, duration)
 
     def _fallback_hooks(self, topic: str) -> List[str]:
-        # FIX: was @classmethod using cls._used_hook_sigs, but
+        # was @classmethod using cls._used_hook_sigs, but
         # _used_hook_sigs is only ever initialized on the instance
         # (see __init__), never as a class attribute — every call raised
         # AttributeError: 'Three6TeensScriptAgent' object has no attribute
@@ -3331,7 +3551,7 @@ CLIP 3:
 
     @staticmethod
     def _fallback_titles(topic: str) -> List[str]:
-        # PATCH: preserve original topic as primary title candidate
+        # preserve original topic as primary title candidate
         _raw_topic = topic.strip()
         _topic_title = _raw_topic[:60]
 

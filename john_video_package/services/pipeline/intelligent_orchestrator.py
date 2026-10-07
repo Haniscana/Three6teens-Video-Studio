@@ -25,6 +25,10 @@ import aiohttp
 from dataclasses import dataclass, field
 import subprocess
 
+_GENERIC_TITLE_RE = re.compile(
+    r"\b(?:complete|ultimate|full|definitive)[\s\-]+guide\b|\beverything\s+you\s+need\s+to\s+know\b",
+    re.IGNORECASE,
+)
 logger = logging.getLogger(__name__)
 
 _STATIC_STRUCTURAL_MODALITIES = frozenset({
@@ -793,7 +797,7 @@ from .query_fallback import build_queries as _build_fallback_queries
 from john_video_package.services.thumbnail.thumbnail_query_builder import ThumbnailQueryBuilder
 from john_video_package.services.thumbnail.stock_image_fetcher import UnifiedStockImageFetcher
 from . import asset_selector as _asset_selector_module
-# REPLACE 5 — intelligent_orchestrator.py
+# Intelligent orchestrator integration.
 from .asset_selector import (
     AssetSelector as _RealAssetSelector, PROVIDER_REGISTRY,
     STRICT_TEXT_FALLBACK, is_generic_stock_asset,
@@ -805,7 +809,7 @@ from .asset_selector import (
 # untracked/unknown media.
 SYNTHETIC_TEXTCARD_PROVIDER = "synthetic_textcard"
 MEDICAL_ALLOWED_PROVIDERS = frozenset({"wikimedia", SYNTHETIC_TEXTCARD_PROVIDER})
-# REPLACE 6 — intelligent_orchestrator.py
+# Intelligent orchestrator integration.
 MAX_SYNTHETIC_CARDS_PER_RENDER = 3
 
 # Policy: a readable text card beats generic or recycled stock (single switch,
@@ -1180,7 +1184,7 @@ class FallbackSceneAnalyzer:
         self.fallback_controller = FallbackController()
         self.asset_normalizer = AssetNormalizer()
 
-    # PATCH: scene count constants
+    # Scene count constants.
     _MAX_SCENES = 25           # hard cap  (was ~37)
     _MIN_SENTENCE_WORDS = 6    # skip trivially short sentences
 
@@ -1198,7 +1202,7 @@ class FallbackSceneAnalyzer:
 
     def process_script(self, script: str) -> List[Dict]:
         """
-        PATCHED: caps output at _MAX_SCENES (25).
+         caps output at _MAX_SCENES (25).
         Skips low-value short fragments; merges adjacent short segments
         so the scene loop never wastes API calls on micro-scenes.
         """
@@ -1337,7 +1341,7 @@ class AssetCache:
     def __init__(self, base_dir: Optional[Path] = None):
         self.cache_dir = Path(tempfile.gettempdir()) / "disabled_asset_cache"
         self.metadata = {}
-        # PATCH 1: per-URL cooldown replaces global _offline_mode.
+        # Use per-URL cooldown instead of global _offline_mode.
         # Key = url, value = epoch-second when cooldown expires.
         self._url_cooldowns: Dict[str, float] = {}
         self._URL_COOLDOWN_SECS: float = 120.0  # 2-minute per-URL cooldown
@@ -1364,7 +1368,7 @@ class AssetCache:
         self.retry_limit: int = 2
         # Legacy attribute kept so any stale reference doesn't crash.
         self._download_failures = 0
-        # PATCH H: candidate-level outcome classification for the last
+        # H: candidate-level outcome classification for the last
         # download_asset() call, so callers (the ranked-candidate download
         # loops) can tell whether a failed candidate was a provider-level
         # HTTP 429 vs. any other failure, without duplicating the existing
@@ -1432,7 +1436,7 @@ class AssetCache:
             source: str,
             media_type: str,
             headers: Optional[Dict] = None,
-            # PATCH B1: optional real asset metadata (from the provider candidate dict,
+            # B1: optional real asset metadata (from the provider candidate dict,
             # when available) threaded through to the timeout-classification boundary.
             # These are untrusted/optional by design — currently used only for logging
             # and future enhancement of the large/normal decision.
@@ -1442,7 +1446,7 @@ class AssetCache:
     ) -> Optional[Path]:
         import time
 
-        # PATCH 1: honour per-URL cooldown instead of global offline flag.
+        # 1: honour per-URL cooldown instead of global offline flag.
         _now = time.time()
         _cooldown_until = self._url_cooldowns.get(url, 0.0)
         if _cooldown_until > _now:
@@ -1451,14 +1455,14 @@ class AssetCache:
                 _cooldown_until - _now,
                 url[:80],
             )
-            # PATCH H: this URL was skipped outright (no attempt made), not a 429
+            # H: this URL was skipped outright (no attempt made), not a 429
             # — clear any stale classification from a previous candidate so the
             # caller's circuit-breaker logic doesn't misread it.
             self.last_download_was_rate_limited = False
             self.last_download_source = source
             return None
 
-        # PATCH: serve from cache if this exact URL was already downloaded
+        # serve from cache if this exact URL was already downloaded
         # successfully earlier in this render.
         _cached_path = self._url_download_cache.get(url)
         if _cached_path is not None:
@@ -1548,9 +1552,9 @@ class AssetCache:
                 return float("inf")
             return max(0.0, _active_window - _active_elapsed())
 
-        # PATCH: Wikimedia Retry-After support
+        # Wikimedia Retry-After support
         _wikimedia_retry_wait: Optional[float] = None
-        # PATCH H: tracks whether ANY attempt for THIS candidate saw a 429.
+        # H: tracks whether ANY attempt for THIS candidate saw a 429.
         # This stays internal to the existing per-URL retry loop below — it
         # collapses to a single candidate-level outcome, set on self just
         # before this call returns (see bottom of function).
@@ -1602,7 +1606,7 @@ class AssetCache:
                 # EXACT FINAL B2 CODE
                 _is_video = media_type == "video"
 
-                # PATCH B2: metadata-aware large-video classification.
+                # B2: metadata-aware large-video classification.
                 # Decision hierarchy: file_size -> dimensions -> URL heuristic
                 # (final fallback, left byte-for-byte unchanged). Missing or
                 # malformed metadata is normalized to 0 and can never cause a
@@ -1715,7 +1719,7 @@ class AssetCache:
                                 _ttfb,
                             )
                             if response.status != 200:
-                                # PATCH: Wikimedia Retry-After support
+                                # Wikimedia Retry-After support
                                 if response.status == 429 and source == "wikimedia":
                                     _raw_retry_after = response.headers.get("Retry-After")
                                     _wikimedia_retry_wait = self._parse_retry_after(_raw_retry_after)
@@ -1729,7 +1733,7 @@ class AssetCache:
                                         self._wikimedia_next_slot,
                                         time.monotonic() + _wikimedia_retry_wait,
                                     )
-                                    # PATCH H: mark this candidate as having hit a
+                                    # H: mark this candidate as having hit a
                                     # 429 at least once. Multiple 429s across the
                                     # per-URL retries below still collapse to a
                                     # single candidate-level flag.
@@ -1818,7 +1822,7 @@ class AssetCache:
                 logger.info(
                     f" Downloaded fresh (temp): {local_path.name} ({size} bytes)"
                 )
-                # PATCH H: a successful download proves this provider is
+                # H: a successful download proves this provider is
                 # currently usable — record candidate-level outcome for the
                 # caller's provider circuit breaker.
                 self.last_download_was_rate_limited = False
@@ -1886,7 +1890,7 @@ class AssetCache:
         if local_path.exists():
             local_path.unlink(missing_ok=True)
 
-        # PATCH P4: cooldown on exhaustion regardless of failure type
+        # P4: cooldown on exhaustion regardless of failure type
         self._url_cooldowns[url] = time.time() + self._URL_COOLDOWN_SECS
         logger.warning(
             "⏳ URL cooled down for %.0fs after all retries | url=%s",
@@ -1897,7 +1901,7 @@ class AssetCache:
         logger.error(
             f" Download FAILED after {_RETRIES} attempts | source={source} | url={url[:80]}"
         )
-        # PATCH H: record candidate-level outcome classification (429 vs. any
+        # H: record candidate-level outcome classification (429 vs. any
         # other failure) for this exhausted candidate, after the existing
         # per-URL retry loop above has already run its course.
         self.last_download_was_rate_limited = _saw_429_this_candidate
@@ -2806,12 +2810,12 @@ class EnhancedSimplifiedVideoOrchestrator:
         self.asset_usage_tracker = AssetUsageTracker()
         self._intro_fallback_count = 0
         self.used_asset_ids: set = set()  # keep for backward compat
-        self._asset_use_counts: dict = {}  # PATCH: proper per-asset use counter
+        self._asset_use_counts: dict = {}  # proper per-asset use counter
         self.asset_selector.set_current_render_usage_callbacks(
             self._is_asset_eligible_for_current_video,
             self._commit_current_asset_use,
         )
-        self._GLOBAL_RECENT_WINDOW = 12  # PATCH: must span a full Pexels result page (8 clips)
+        self._GLOBAL_RECENT_WINDOW = 12  # must span a full Pexels result page (8 clips)
         self._recent_asset_ids: list = []  # ring-buffer for anti-clustering
         from collections import defaultdict as _defaultdict
         self._video_usage_count: _defaultdict = _defaultdict(int)
@@ -2819,15 +2823,15 @@ class EnhancedSimplifiedVideoOrchestrator:
         self._MAX_USAGE_PER_IMAGE: int = 2
         self._last_rendered_valid_asset: Optional[Dict[str, Any]] = None
         self._failed_urls: set = set()  # failed VIDEO URLs - persistent across scenes
-        self._failed_image_urls: set = set()  # failed IMAGE URLs - cleared periodically (see Patch 3)
+        self._failed_image_urls: set = set()  # Failed IMAGE URLs are cleared periodically.
         self._image_url_fail_counts: dict = {}  # per-URL failure count for images
-        # PATCH H: per-render Wikimedia provider circuit breaker.
+        # H: per-render Wikimedia provider circuit breaker.
         # Counts distinct Wikimedia CANDIDATES that failed with HTTP 429 (not raw
         # HTTP retry attempts — those stay internal to AssetCache.download_asset).
         # Render-scoped: lives on this orchestrator instance, which is constructed
         # once per render, so it naturally resets for the next render and is never
         # module/process-global.
-        # PATCH H: per-render Wikimedia provider circuit breaker.
+        # H: per-render Wikimedia provider circuit breaker.
         # Counts distinct Wikimedia CANDIDATES that failed with HTTP 429 (not raw
         # HTTP retry attempts — those stay internal to AssetCache.download_asset).
         # Render-scoped: lives on this orchestrator instance, which is constructed
@@ -2846,14 +2850,16 @@ class EnhancedSimplifiedVideoOrchestrator:
         self._asset_rejections_reason: dict = {
             "diversity_limit": 0,
             "recent_window": 0,
+            "provider_policy": 0,
             "invalid_url": 0,
             "source_failure": 0,
+
         }
-        # PATCH 5: render-stage replacements telemetry
+        # 5: render-stage replacements telemetry
         self._render_stage_replacements = []
         # Resume support: set via CLI before calling create_complete_video
         self._resume_project_folder: Optional[str] = None
-        # PATCH 1: track last successfully rendered valid clip for fallback reuse
+        # 1: track last successfully rendered valid clip for fallback reuse
         self._last_rendered_valid_path: Optional[str] = None
         self._last_rendered_valid_source: Optional[str] = None
         self._consecutive_last_valid_reuse: int = 0
@@ -2868,7 +2874,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         self._MULTI_VISUAL_MIN_DURATION: float = 12.0
         self._MULTI_VISUAL_TARGET_DURATION: float = 8.0
         self._MULTI_VISUAL_MAX_CLIPS: int = 4
-        # PATCH 2: Modality quota tracker
+        # 2: Modality quota tracker
         self._scene_video_count: int = 0
         self._scene_image_count: int = 0
         self._protected_temp_paths: set = set()
@@ -2915,10 +2921,10 @@ class EnhancedSimplifiedVideoOrchestrator:
         self.provider_router.assert_fetcher_coverage(self._provider_fetchers)
         self.candidate_collector = CandidateCollector(self._provider_fetchers)
 
-        # FIX 3: AI query cache
+        # 3: AI query cache
         self._ai_query_cache: Dict[str, list] = {}
 
-        # FIX 7: per-clip render manifest (concat prep)
+        # 7: per-clip render manifest (concat prep)
         self._clip_manifest: list = []
 
         logger.info("[OK] Enhanced Orchestrator initialized with SMART asset selection")
@@ -2938,7 +2944,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         self.asset_cache._workspace_downloads = self.workspace.get_downloads_dir()
         self._hw_encoder = None
         self._video_is_cfr = False
-        self._normalization_cache: dict = {}  # PATCH P2-CACHE
+        self._normalization_cache: dict = {}  # P2-CACHE
 
         self._agent_metadata: Optional[Dict] = None  # prebuilt scene queries + script metadata
         self._manual_script_used: bool = False
@@ -2946,7 +2952,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         # freeze quarantine — never re-select an asset that hung ffmpeg twice ──
         self._freeze_quarantine_urls: set = set()
         self._path_to_source_url: Dict[str, str] = {}
-        # PATCH: URL -> local file cache. Without this, the same URL gets
+        # URL -> local file cache. Without this, the same URL gets
         # re-downloaded every time it's re-selected within one render (e.g.
         # scene-2 recovery re-fetching something scene-0 already pulled).
         self._path_to_source_provider: Dict[str, str] = {}
@@ -2990,7 +2996,7 @@ class EnhancedSimplifiedVideoOrchestrator:
 
     def _ontology_medical_keywords(self) -> Optional[list]:
         """
-        PATCH 1: authoritative organ/condition vocabulary for _is_medical_topic(),
+         authoritative organ/condition vocabulary for _is_medical_topic(),
         reused from medical_ontology (already imported at module scope as
         MEDICAL_ONTOLOGY, and already used the same way elsewhere in this class
         for title anchoring). Returns None on import failure so the caller's
@@ -3009,7 +3015,10 @@ class EnhancedSimplifiedVideoOrchestrator:
             )
         except Exception:
             return None
-        _terms = {t.replace("_", " ") for t in (all_known_organs() | all_known_conditions())}
+        _terms = {
+            t.replace("_", " ") for t in (all_known_organs() | all_known_conditions())
+            if len(t.replace("_", " ").strip()) >= 4
+        }
         # System-name keys themselves (e.g. "urinary", "cardiovascular") are not
         # part of their own organs/conditions lists, so pull them in separately
         # from the same already-imported MEDICAL_ONTOLOGY module-level object —
@@ -3027,7 +3036,7 @@ class EnhancedSimplifiedVideoOrchestrator:
 
     def _wikimedia_circuit_should_bypass(self) -> bool:
         """
-        PATCH 2: Wikimedia 429 circuit breaker with timed half-open recovery.
+         Wikimedia 429 circuit breaker with timed half-open recovery.
 
         Returns True when a Wikimedia candidate should be skipped WITHOUT
         spending a download attempt (circuit closed-loop OPEN, or a recovery
@@ -3086,7 +3095,7 @@ class EnhancedSimplifiedVideoOrchestrator:
     def _wikimedia_circuit_record_result(self, scene_index: int, url: str, success: bool,
                                          was_rate_limited: bool) -> None:
         """
-        PATCH 2: update Wikimedia circuit state after a download attempt.
+         update Wikimedia circuit state after a download attempt.
 
         `success`: the download produced a usable path.
         `was_rate_limited`: the failure was specifically an HTTP 429 (per
@@ -3132,7 +3141,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         """Return True only if this topic is genuinely medical/anatomical."""
         combined = (topic + " " + scene_text).lower()
 
-        # PATCH: Christian/spiritual topics MUST NOT be medical
+        # Christian/spiritual topics MUST NOT be medical
         _CHRISTIAN_SPIRITUAL_ANCHORS = {
             "jesus", "christ", "bible", "scripture", "gospel", "prayer", "worship",
             "church", "faith", "god", "holy spirit", "salvation", "grace",
@@ -3146,7 +3155,7 @@ class EnhancedSimplifiedVideoOrchestrator:
             # fall back to own class attrs, then the medical_ontology organ/condition
             # vocabulary (already imported/used elsewhere in this class — see
             # _build_title_anchors ~line 11010), then minimal hardcoded set.
-            # PATCH 1: neither of the first two attributes is ever set anywhere in
+            # 1: neither of the first two attributes is ever set anywhere in
             # the codebase (confirmed by trace), so this function previously always
             # fell through to the hardcoded list below, which contains no organ
             # names at all — "kidney", "heart", "brain", "liver", "lung" were never
@@ -3199,7 +3208,20 @@ class EnhancedSimplifiedVideoOrchestrator:
         _clinical_hits = re.findall(
             r"\b(?:" + "|".join(_CLINICAL_STEMS) + r")\w*", combined
         )
-        has_medical = len(_medical_hits) >= 2 and len(_clinical_hits) >= 1
+        # Organ-agnostic: normal-anatomy topics (skin, kidney, spleen, retina...)
+        # carry no clinical vocabulary. Two DISTINCT ontology/anatomy terms are
+        # enough on their own, unless a non-medical keyword is present (then a
+        # clinical stem is still required, as before). Generic words that say
+        # nothing about anatomy do not count toward the distinct pair.
+        _GENERIC_MED_WORDS = {"health", "medical", "medicine", "clinical", "drug"}
+        _distinct_anatomy_hits = {
+            h.lower() for h in _medical_hits if h.lower() not in _GENERIC_MED_WORDS
+        }
+        _has_non_medical_kw = any(kw in combined for kw in _non_med_kws)
+        has_medical = len(_medical_hits) >= 2 and (
+            len(_clinical_hits) >= 1
+            or (len(_distinct_anatomy_hits) >= 2 and not _has_non_medical_kw)
+        )
         logger.info("[MEDICAL_DETECT_DEBUG] hits=%s topic=%r scene=%r", _medical_hits[:12], topic[:60], scene_text[:80])
         has_non_medical = any(kw in combined for kw in _non_med_kws)
 
@@ -3299,6 +3321,51 @@ class EnhancedSimplifiedVideoOrchestrator:
                 _best = ((m.start(), -len(organ)), organ)
         return _best[1] if _best else ""
 
+    _RELEVANCE_GENERIC = frozenset({
+        "anatomy", "anatomical", "human", "body", "diagram", "view", "views", "cross",
+        "section", "structure", "structures", "function", "functions", "location",
+        "complex", "organ", "organs", "region", "process", "overview", "inside",
+        "internal", "magnified", "static", "display", "subtle", "highlight",
+        "their", "with", "from", "that", "this", "into", "your", "lining",
+        "particles", "airflow", "conditioning", "warming", "humidifying",
+    })
+
+    @classmethod
+    def _topic_content_anchor(cls, topic: str) -> str:
+        """Last content word of the topic ("anatomy of the human nose" -> "nose").
+
+        Used when the ontology has no organ entry for the topic subject, so the
+        scene anchor does not collapse to an unrelated system name.
+        """
+        _words = [
+            w for w in re.findall(r"[a-z]{4,}|nose|ear|eye|gut", str(topic or "").lower())
+            if w not in cls._RELEVANCE_GENERIC
+               and w not in {"about", "explained", "works", "what", "does", "your", "how"}
+        ]
+        return _words[-1] if _words else ""
+
+    @classmethod
+    def _plan_relevance_terms(cls, queries, genre: str = "") -> list:
+        """Content words that recur across the planner's queries for one scene.
+
+        The planner appends the scene concept to every query, so words that appear
+        in at least half of them describe what the scene is actually about.
+        """
+        from collections import Counter
+        _counts: Counter = Counter()
+        _qs = [q for q in (queries or []) if isinstance(q, str) and q.strip()]
+        for q in _qs:
+            _counts.update({
+                w for w in re.findall(r"[a-z]{4,}", q.lower())
+                if w not in cls._RELEVANCE_GENERIC
+            })
+        _need = max(2, len(_qs) // 2)
+        _terms = [w for w, c in _counts.items() if c >= _need]
+        for w in re.findall(r"[a-z]{4,}", str(genre or "").lower()):
+            if w not in cls._RELEVANCE_GENERIC and w not in _terms:
+                _terms.append(w)
+        return _terms[:12]
+
     def _scene_search_anchor(self, intent: Optional[Dict[str, Any]]) -> str:
         """Return only a real semantic anchor for AssetSelector queries.
 
@@ -3317,6 +3384,11 @@ class EnhancedSimplifiedVideoOrchestrator:
                 continue
             value = value.strip()
             if value and value.lower() not in sentinels:
+                # A system name ("ophthalmic", "endocrine") is a category label,
+                # not something a Commons file is titled with. In a medical video
+                # prefer the topic's own subject (e.g. "nose") over it.
+                if key == "system" and _topic_organ:
+                    return _topic_organ
                 # A scene about "filtering blood" in a kidney video should anchor on
                 # the kidney, not "blood" (which pulled in BP-medication and COVID files).
                 if (key == "system" and _topic_organ
@@ -3660,7 +3732,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         """Convert any path to FFmpeg-safe forward-slash string, no trailing spaces."""
         return str(Path(path).absolute()).replace('\\', '/').strip()
 
-    # FIX 1: Scene emotion detection
+    # 1: Scene emotion detection
     def _detect_scene_emotion(self, text: str) -> dict:
         t = text.lower()
         if any(w in t for w in ["fear", "alone", "lost", "why", "anxious", "dark"]):
@@ -3673,7 +3745,7 @@ class EnhancedSimplifiedVideoOrchestrator:
             return {"emotion": "uplift", "intensity": 0.7, "pace": "fast"}
         return {"emotion": "neutral", "intensity": 0.5, "pace": "medium"}
 
-    # FIX 2: Emotion-driven duration adjustment
+    # 2: Emotion-driven duration adjustment
     def _adjust_scene_duration(self, base_duration: float, emotion: dict) -> float:
         intensity = emotion.get("intensity", 0.5)
         pace = emotion.get("pace", "medium")
@@ -4072,7 +4144,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         _scene_chunks_raw = [" ".join(_scene_words[i:i + 3]) for i in range(0, min(len(_scene_words), 9), 2)
                              if _scene_words[i:i + 3]]
 
-        # PATCH ISSUE3: deduplicate topic words from scene chunks
+        # ISSUE3: deduplicate topic words from scene chunks
         _topic_word_set = set(_topic_words_raw)
         _scene_chunks = []
         for _chunk in _scene_chunks_raw:
@@ -4193,7 +4265,7 @@ class EnhancedSimplifiedVideoOrchestrator:
                 # Strip single-word fragments that lost the disease noun
                 result = [q for q in result if len(q.split()) > 1 or _matched_disease in q]
 
-                # PATCH ISSUE3: per-disease visual concept bank
+                # ISSUE3: per-disease visual concept bank
                 # Deterministically select from disease-specific visual concepts
                 _DISEASE_VISUAL_BANK = {
                     "diabetes": ["glucose meter testing", "insulin injection site", "diabetic meal planning"],
@@ -4261,7 +4333,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         if not result:
             result = _topic_entities or [scene_text[:40]]
 
-            # ── Patch D: prepend the scene's actual primary concept (from SceneDirector's
+            # Prepend the scene's actual primary concept from SceneDirector's
             # ontology intent), when it's more specific than the generic topic words this
             # function otherwise anchors on. Same existing fallback mechanism/format,
             # just seeded with the more specific concept when the caller has one — e.g.
@@ -4349,9 +4421,9 @@ class EnhancedSimplifiedVideoOrchestrator:
     async def _generate_scene_queries(self, scene_text: str, emotion: dict, topic: str = "",
                                           primary_concept: str = "") -> list:
         """
-        FIX 3: Robust hybrid query generator.
+         Robust hybrid query generator.
         Priority: LLM (OpenRouter/xAI) -> intelligent keyword fallback.
-        FIX 4: Emotion->visual mapping always injected, regardless of LLM outcome.
+         Emotion->visual mapping always injected, regardless of LLM outcome.
         """
         cache_key = f"{scene_text[:80]}|{emotion.get('emotion', 'neutral')}"
         if cache_key in self._ai_query_cache:
@@ -4402,8 +4474,8 @@ class EnhancedSimplifiedVideoOrchestrator:
                 f'5. Return ONLY a JSON array of strings, nothing else.\n\n'
                 f'Example output format: ["visual description one", "visual description two"]'
             )
-            # REPLACE WITH:
-            # PATCH 3: query generation chain - Kimi K2.6 -> Nemotron Ultra -> Gemma 31B
+            # WITH:
+            # Query generation chain: Kimi K2.6 -> Nemotron Ultra -> Gemma 31B
             _OR_SCENE_MODELS = [
                 "moonshotai/kimi-k2",
                 "nvidia/llama-3.1-nemotron-ultra-253b-v1:free",
@@ -4461,7 +4533,7 @@ class EnhancedSimplifiedVideoOrchestrator:
         # STEP 2: Intelligent keyword fallback (never empty)
         _used_kw_fallback = False
         if not queries or len(queries) < 5:
-            # FIX 3: extract meaningful phrases from scene text, emotion, and category
+            # 3: extract meaningful phrases from scene text, emotion, and category
             _used_kw_fallback = True
             queries = self._keyword_query_fallback(
                 scene_text, emotion, topic, primary_concept=primary_concept)
@@ -4742,7 +4814,7 @@ class EnhancedSimplifiedVideoOrchestrator:
                                   tone: str = "auto",
                                   outline: str = "",
                                   custom_instructions: str = "") -> Tuple[str, str]:
-        # REPLACE WITH THIS:
+        # WITH THIS:
         """Get script with priority: provided file -> scripts folder -> GPT -> fallback"""
         script_content = None
         source = "unknown"
@@ -4826,7 +4898,7 @@ class EnhancedSimplifiedVideoOrchestrator:
 
                 script_content = self._clean_script_for_tts(script_content)
 
-                _agent_script_backup = script_content  # <- PATCH: snapshot before viral pipeline
+                _agent_script_backup = script_content  # Snapshot before the viral pipeline.
 
                 # [HOT] VIRAL PIPELINE START
                 try:
@@ -4918,11 +4990,11 @@ class EnhancedSimplifiedVideoOrchestrator:
                 if _mins2 > 30:
                     _mins2 = max(1, _mins2 // 60)
             _min_words2 = _mins2 * 150
-            # FIX 8: hard cap at target_words x 1.05 to prevent video overshoot.
+            # 8: hard cap at target_words x 1.05 to prevent video overshoot.
             # At ~150 wpm TTS speed, a 5-min target = 750 words max ~ exactly 5 min.
             _max_words2 = int(_mins2 * 150 * 1.05)
             _words_now = script_content.split()
-            # PATCH: Replace destructive word-slice with sentence-boundary-preserving trim.
+            # Replace destructive word-slice with sentence-boundary-preserving trim.
             # Uses the same safe-trim logic already present in Three6TeensScriptAgent._trim_to_target.
             if len(_words_now) > _max_words2:
                 # Try to end on a sentence boundary rather than slicing mid-sentence.
@@ -4977,7 +5049,7 @@ class EnhancedSimplifiedVideoOrchestrator:
             logger.debug("Script length guard skipped: %s", _len_err)
         return script_content, source
 
-    # REPLACE the whole method _clean_script_for_tts (~line 4914). Fixes intro/outro music cues being spoken.
+    # the whole method _clean_script_for_tts (~line 4914). Fixes intro/outro music cues being spoken.
     def _clean_script_for_tts(self, text: str) -> str:
         """Remove everything that must never be spoken or subtitled.
 
@@ -5227,7 +5299,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 # Use tone from CLI if given, else let agent auto-detect from topic
                 resolved_tone = tone if tone != "auto" else style
 
-                # PATCH: extract structured anchors to ground title generation
+                # extract structured anchors to ground title generation
                 _t_anchors = self._extract_title_anchors(
                     topic, outline or ""
                 )
@@ -5244,7 +5316,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 # Cache full metadata for upload step
                 self._agent_metadata = full_result
 
-                # [OK] FIX: Extract clean_script first (no [VISUAL] or [SECTION] cues)
+                # Extract clean_script first, without [VISUAL] or [SECTION] cues.
                 if isinstance(full_result, dict):
                     script_content = full_result.get("clean_script") or full_result.get("script", "")
                     # DIAGNOSTIC LOG
@@ -5374,7 +5446,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             _min_words = 725
         _word_count = len(script_content.split())
 
-        # PATCH: manual --script-file is authoritative - never regenerate
+        # manual --script-file is authoritative - never regenerate
         _manual_script_provided = bool(script_file)
 
         # Uploaded / scripts-folder script: have the LLM write metadata + SEO (agent normally does this)
@@ -5417,7 +5489,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 from john_video_package.services.content.three6teens_script_agent import (
                     Three6TeensScriptAgent,
                 )
-                # PATCH: reuse existing agent instance if available - avoids re-init hang
+                # reuse existing agent instance if available - avoids re-init hang
                 if not hasattr(self, "_script_agent_instance") or self._script_agent_instance is None:
                     self._script_agent_instance = Three6TeensScriptAgent()
                     logger.info("[OK] Three6TeensScriptAgent created for retry (reusable)")
@@ -5500,7 +5572,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         total_pauses_all = min(sum(pauses), total_duration * 0.20)
         speech_budget_all = max(total_duration - total_pauses_all, total_duration * 0.80)
 
-        # ── PATCH: bucket sentences into ~40s windows using a naive global
+        # Bucket sentences into approximately 40-second windows using a naive global
         # estimate purely to decide window membership. Actual timing within
         # each window is computed LOCALLY below, so estimation error can
         # only accumulate for one window before resetting to a hard boundary.
@@ -5615,7 +5687,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         _intro_enabled = _has_intro and not getattr(self, '_skip_intro', False)
         _fallback_offset = getattr(self, '_intro_duration', 0.0) if _intro_enabled else 0.0
 
-        # PATCH G1: anchor each chunk independently from word-fraction position - no chaining
+        # G1: anchor each chunk independently from word-fraction position - no chaining
         total_words = len(words)
         words_seen = 0
 
@@ -6079,7 +6151,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             logger.warning(f"Failed to get audio duration: {e}")
         return 60.0
 
-    # FIX 1: central FFmpeg runner with hard timeout
+    # 1: central FFmpeg runner with hard timeout
     async def _run_ffmpeg(self, cmd: list, timeout: int = 120, label: str = "") -> bytes:
         _env = None
         if '-report' in cmd:
@@ -6169,19 +6241,19 @@ This content is provided for educational purposes only. Always consult a qualifi
         return any(_m in _msg for _m in _markers)
 
     async def _trim_video_to_duration(self, video_path: str, duration: float) -> str:
-        """Trim video to specified duration - FIX 1: timeout-guarded."""
-        # FIX 1: validate duration before FFmpeg call - never trim to near-zero
+        """Trim video to specified duration -  timeout-guarded."""
+        # 1: validate duration before FFmpeg call - never trim to near-zero
         duration = max(duration, 0.5)
         temp_dir = self.workspace.get_temp_dir()
         output_path = temp_dir / f"trimmed_{hash(video_path)}_{int(time.time())}.mp4"
         cmd = ['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error',
                '-i', video_path, '-t', str(duration), '-c', 'copy', str(output_path)]
         try:
-            # FIX 1: 60-second timeout is ample for a stream-copy trim
+            # 1: 60-second timeout is ample for a stream-copy trim
             await self._run_ffmpeg(cmd, timeout=60, label="_trim_video")
         except RuntimeError as _e:
             if self._is_stream_copy_codec_incompatible(_e, video_path):
-                # PATCH (VP8/WebM trim): same narrow re-encode fallback as
+                # (VP8/WebM trim): same narrow re-encode fallback as
                 # _process_video_asset_precise, for the same identified
                 # failure mode during final-assembly re-trimming.
                 logger.warning(
@@ -6238,7 +6310,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         Does NOT touch _create_color_segment's separate internal bounded
         looping mechanism (distinct-clip cap at 4) — that stays as-is.
         """
-        # REPLACE 10 — intelligent_orchestrator.py
+        # Intelligent orchestrator integration.
         if PREFER_TEXT_CARD_OVER_GENERIC_STOCK:
             logger.info(
                 "Scene %s: last-valid clip reuse disabled (text card preferred over recycled stock)",
@@ -6312,7 +6384,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         _same_clip = bool(_current_keys and _current_keys & _selected_keys)
         self._consecutive_last_valid_reuse = (_count + 1) if _same_clip else 1
         if not self._commit_current_asset_use(_selected_asset):
-            # PATCH D2: the most-recent candidate can be selected here via the
+            # D2: the most-recent candidate can be selected here via the
             # allow_usage_cap=True bypass above and only hit the hard 2-use
             # cap at commit time. Previously this branch checked whether an
             # eligible alternative existed and returned None instead of using
@@ -6377,7 +6449,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             "provider": _selected_provider,
             "asset_url": _selected_url,
             "source_url": _selected_url,
-            # PATCH 1b (anti-freeze offset): how many times in a row this same
+            # 1b (anti-freeze offset): how many times in a row this same
             # clip has now been served (1 = first reuse after the genuine
             # render). Consumed by the main scene loop to pick a distinct
             # start offset per reuse so consecutive reuses of one source clip
@@ -6388,7 +6460,7 @@ This content is provided for educational purposes only. Always consult a qualifi
     @staticmethod
     def _classify_fallback_outcome(result: Optional[Dict[str, Any]]) -> str:
         """
-        PATCH I: single source of truth for how a fallback OUTCOME should be
+         single source of truth for how a fallback OUTCOME should be
         telemetered, derived from the actual result dict returned by the
         fallback chain (_last_valid_reuse_result / general reuse /
         _create_animated_fallback), not from the fact that the normal
@@ -6485,7 +6557,6 @@ This content is provided for educational purposes only. Always consult a qualifi
           1. Loop _last_rendered_valid_path (track distinct clips, cap at 4)
           2. After 4 distinct clips, same loop but with subtitle overlay
           3. Loop any real clip from pool
-          # REPLACE 11 — intelligent_orchestrator.py
           4. Animated text fallback
         """
         duration = max(duration, 0.5)
@@ -6878,7 +6949,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                                             start_offset: float = 0.0) -> str:
         original_duration = await self._get_video_duration(video_path)
 
-        # ANTI-FREEZE PATCH: clamp any requested seek offset to what the
+        # Anti-freeze handling: clamp any requested seek offset to what the
         # source can actually support. Never seek to a point that would
         # leave less than target_duration of playable content remaining —
         # if the source is too short for the requested offset, fall back to
@@ -6947,7 +7018,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             # only 48 s budget). Stream-copy (-c copy) is near-instant regardless
             # of file size because it only copies the container — no decode/encode.
             # The 1-GOP seek imprecision (~0.5 s) is acceptable for background B-roll.
-            # ANTI-FREEZE PATCH: optional -ss before -i lets a reused source clip
+            # Anti-freeze handling: optional -ss before -i lets a reused source clip
             # be trimmed starting from a non-zero point, so consecutive reuses of
             # the same file don't all replay identical opening frames.
             cmd = ['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error']
@@ -6965,7 +7036,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 await self._run_ffmpeg(cmd, timeout=30, label="_process_video_trim")
             except RuntimeError as _e:
                 if self._is_stream_copy_codec_incompatible(_e, video_path):
-                    # PATCH (VP8/WebM trim): stream-copy into MP4 fails for
+                    # (VP8/WebM trim): stream-copy into MP4 fails for
                     # sources whose codec can't be muxed into that container
                     # (e.g. VP8). Narrow, targeted re-encode fallback — only
                     # for this specific, identified failure — instead of the
@@ -7338,7 +7409,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     await proc.communicate()
                 except Exception:
                     pass
-                # PATCH: never leave a moov-less partial file behind
+                # never leave a moov-less partial file behind
                 try:
                     if Path(output_path).exists():
                         Path(output_path).unlink()
@@ -7349,7 +7420,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 )
             return stderr
 
-        # PATCH: try a fast stream-copy first. The video is already a
+        # try a fast stream-copy first. The video is already a
         # compliant h264/yuv420p CFR stream from the concat step, so it
         # never needs re-encoding just to attach audio — this turns a
         # ~300s re-encode into a near-instant mux and removes the timeout.
@@ -7615,11 +7686,11 @@ This content is provided for educational purposes only. Always consult a qualifi
 
         # ASS -> SRT conversion - BYPASSED for forensic sync test
         _srt_tmp = self.workspace.get_temp_dir() / f"subs_{_ts}_{_su_id}.srt"
-        _converted = False  # FORENSIC: force bypass
-        # _converted = self._ass_to_srt(sub_tmp, _srt_tmp)  # FORENSIC: disabled
+        _converted = False  # force bypass
+        # _converted = self._ass_to_srt(sub_tmp, _srt_tmp)  # disabled
         sub_burn = sub_tmp
 
-        # PATCH 4C: Validate ASS file before passing to FFmpeg
+        # 4C: Validate ASS file before passing to FFmpeg
         # Inserted after _ass_to_srt conversion attempt
         if sub_burn.suffix.lower() == '.ass':
             try:
@@ -7708,7 +7779,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             "Alignment=2,MarginV=50"
         )
         if sub_fixed.lower().endswith(".ass"):
-            _sub_core = f"ass='{sub_fixed}'"  # FORENSIC PATCH 2: native ASS renderer
+            _sub_core = f"ass='{sub_fixed}'"  # native ASS renderer
         else:
             _sub_core = f"subtitles='{sub_fixed}':force_style='{force_style}'"
 
@@ -7775,7 +7846,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     + _encode_flags
             )
 
-        # PATCH 2F: Export with retry logic
+        # 2F: Export with retry logic
         _export_max_attempts = 2
         for _attempt in range(1, _export_max_attempts + 1):
             # Remove partial output before each attempt
@@ -7877,7 +7948,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         except Exception as _fb_exc:
             logger.error(" Audio-only fallback also failed: %s", _fb_exc)
 
-        # PATCH: never leave a corrupted/partial file sitting at output_path —
+        # never leave a corrupted/partial file sitting at output_path —
         # the caller trusts output_path unconditionally, so guarantee it
         # always ends up holding SOMETHING valid (even if silent/no-subs).
         try:
@@ -7951,7 +8022,7 @@ This content is provided for educational purposes only. Always consult a qualifi
     # VISUAL SELECTION
     @staticmethod
     def _attach_direction(result, direction):
-        # Continuity patch: narrowest safe way for get_visual_for_scene's many
+        # Narrowest safe continuity path for get_visual_for_scene's many
         # return paths to expose the scene's generated VisualDirection to the
         # caller, without threading it through every internal structure.
         if isinstance(result, dict):
@@ -7975,10 +8046,14 @@ This content is provided for educational purposes only. Always consult a qualifi
             scene_text = scene_data.get("text") or scene_data.get("content") or ""
             # Prevent a prior scene's semantic boundary from affecting early
             # validation/recovery for the current scene.
-            self._active_anatomy_guard = {"active": False}
             self._topic_organ_anchor = (
-                self._topic_organ_from_text(topic)
+                (self._topic_organ_from_text(topic) or self._topic_content_anchor(topic))
                 if getattr(self, "_video_provider_domain", "general") == "medical" else ""
+            )
+            # Terms the Wikimedia query ladder must never drop (topic subject first;
+            # the scene's own planner terms are added once the plan exists).
+            self.asset_selector._wikimedia_protected_terms = (
+                [self._topic_organ_anchor] if self._topic_organ_anchor else []
             )
             scene_type = scene_data.get("type", "explanation")
             _modality = "general"
@@ -7987,6 +8062,8 @@ This content is provided for educational purposes only. Always consult a qualifi
             _video_provider_domain = getattr(self, "_video_provider_domain", "general")
             if _video_provider_domain not in {"medical", "science", "general"}:
                 _video_provider_domain = "general"
+            if _medical_scene and _video_provider_domain != "medical":
+                _video_provider_domain = "medical"
             scene_data["_video_provider_domain"] = _video_provider_domain
             _provider_domain = _video_provider_domain
             scene_data["_provider_domain"] = _provider_domain
@@ -8037,6 +8114,9 @@ This content is provided for educational purposes only. Always consult a qualifi
                 # Scene text and direction continue to control query semantics;
                 # they never downgrade the video-level provider policy.
                 _scene_provider_domain = self._classify_scene_provider_domain(scene_text, _direction)
+                if _medical_scene and _video_provider_domain != "medical":
+                    _video_provider_domain = "medical"
+                    scene_data["_video_provider_domain"] = _video_provider_domain
                 _provider_domain = _video_provider_domain
                 scene_data["_provider_domain"] = _provider_domain
                 _scene_domain = self._detect_domain("", scene_text)
@@ -8199,6 +8279,15 @@ This content is provided for educational purposes only. Always consult a qualifi
                             scene_index, _vplan.visual_modality, _vplan.genre,
                         )
                     queries = _vplan.all_queries_flat(max_total=18)
+                    scene_data["_plan_relevance_terms"] = self._plan_relevance_terms(
+                        queries, getattr(_vplan, "genre", "") or ""
+                    )
+                    self.asset_selector._wikimedia_protected_terms = [
+                        t for t in (
+                                [getattr(self, "_topic_organ_anchor", "")]
+                                + scene_data["_plan_relevance_terms"]
+                        ) if t
+                    ]
                     logger.info(
                         "Scene %d visual plan: domain=%s media=%s era=%s queries=%d",
                         scene_index, _vplan.genre, _vplan.preferred_media, _vplan.visual_era, len(queries)
@@ -8289,7 +8378,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     scene_index, _vplan_source, len(queries), queries[:2]
                 )
 
-            # P1.2 fix: deterministic subject must survive the caps above. Previously
+            # P1.2: deterministic subject must survive the caps above. Previously
             # this was appended/inserted BEFORE the queries[:18] truncations, so a
             # full-length (>=18) plan silently discarded it again as item 19 — the
             # confirmed secondary bug. Now applied AFTER truncation: if the subject
@@ -8880,7 +8969,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             self._active_anatomy_guard = self._build_anatomy_guard(
                 scene_text, intent, _direction
             )
-            # REPLACE 8a — intelligent_orchestrator.py
+            # 8a — intelligent_orchestrator.py
             scored = [
                 _asset for _asset in scored
                 if self._anatomy_candidate_is_eligible(
@@ -8980,7 +9069,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                                     continuity_tags=getattr(_vd_for_scoring, "continuity_tags", None),
                                     previous_concept=getattr(previous_direction, "primary_concept", ""),
                                 )
-                                # REPLACE 8b — intelligent_orchestrator.py
+                                # 8b — intelligent_orchestrator.py
                                 scored = [
                                     _asset for _asset in scored
                                     if self._anatomy_candidate_is_eligible(
@@ -9023,10 +9112,15 @@ This content is provided for educational purposes only. Always consult a qualifi
                 "topic_category": _topic_cat,
                 "required_terms": intent.get("required_terms", []),
                 "intent_system": intent.get("system", "unknown"),
+                # Topic anchors only describe this scene when the whole video is
+                # medical; a medical aside inside a general video uses plan terms only.
+                "topic_anchor_terms": (
+                    list((getattr(self, "_topic_dna", None) or {}).get("anchor_terms", []))
+                    if getattr(self, "_video_provider_domain", "general") == "medical" else []
+                ),
+                "scene_plan_terms": list(scene_data.get("_plan_relevance_terms") or []),
             }
             scored, _ail_rejections = self._ail.filter(scored, _tracker_snapshot)
-            for _reason, _count in _ail_rejections.items():
-                self._asset_rejections_reason[_reason] += _count
 
             scored.sort(key=lambda a: a.get("_score", 0.0), reverse=True)
 
@@ -9345,7 +9439,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     source=_candidate.get("source", "unknown"),
                     media_type="video",
                     headers=_headers,
-                    # PATCH B1: real asset metadata, when the candidate carries it.
+                    # B1: real asset metadata, when the candidate carries it.
                     width=_candidate.get("width"),
                     height=_candidate.get("height"),
                     file_size=_candidate.get("file_size"),
@@ -9419,7 +9513,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         f"triggering provider re-fetch for stale-asset recovery"
                     )
                     try:
-                        # PATCH: this used to hand the raw narration sentence to
+                        # this used to hand the raw narration sentence to
                         # the provider as a search string ("scene_text or topic"),
                         # which reliably returned 0 results. Route it through the
                         # same query builder the normal (non-recovery) path uses.
@@ -9446,6 +9540,9 @@ This content is provided for educational purposes only. Always consult a qualifi
                                     a for a in _image_candidates_live
                                     if self._is_asset_eligible_for_current_video(a)
                                 ]
+                                _image_candidates_live = self._filter_generic_stock(
+                                    _image_candidates_live, scene_index, _medical_scene
+                                )
                     except Exception as _rfe:
                         logger.warning(f"Scene {scene_index}: provider re-fetch error: {_rfe}")
 
@@ -9498,7 +9595,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         source=_img_source,
                         media_type="image",
                         headers=_ih,
-                        # PATCH B1: real asset metadata, when the candidate carries it.
+                        # B1: real asset metadata, when the candidate carries it.
                         width=_img_asset.get("width"),
                         height=_img_asset.get("height"),
                         file_size=_img_asset.get("file_size"),
@@ -9614,7 +9711,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             source=_img_source,
                             media_type="image",
                             headers=_ih,
-                            # PATCH B1: real asset metadata, when the candidate carries it.
+                            # B1: real asset metadata, when the candidate carries it.
                             width=_img_asset.get("width"),
                             height=_img_asset.get("height"),
                             file_size=_img_asset.get("file_size"),
@@ -9727,7 +9824,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         _seen.update(_keys)
                         _pool.append(_sc)
 
-                        # REPLACE 12 — intelligent_orchestrator.py
+                        # 12 — intelligent_orchestrator.py
                     for _hist_entry in (
                             []
                             if PREFER_TEXT_CARD_OVER_GENERIC_STOCK
@@ -9789,7 +9886,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             source=_ru_source,
                             media_type=_ru_type,
                             headers=_ru_headers,
-                            # PATCH B1: real asset metadata, when the candidate carries it.
+                            # B1: real asset metadata, when the candidate carries it.
                             width=_ru_asset.get("width"),
                             height=_ru_asset.get("height"),
                             file_size=_ru_asset.get("file_size"),
@@ -9860,13 +9957,13 @@ This content is provided for educational purposes only. Always consult a qualifi
                     f"image_fail_counts={len(self._image_url_fail_counts)}"
                 )
 
-                # PATCH (unified reuse): the once-used reuse stage above is now
+                # (unified reuse): the once-used reuse stage above is now
                 # the single authoritative reuse path for this recovery point —
                 # it already merged the current-scene `scored` pool and
                 # `_validated_real_clip_history`, ranked them through VIE once,
                 # and attempted them sequentially. Do not fall through into
                 # _last_valid_reuse_result() here — that would recreate the
-                # competing reuse paths this patch removes. Medical scenes
+                # competing reuse paths removed here. Medical scenes
                 # still hard-stop rather than accept a non-Wikimedia fallback.
                 if _medical_scene:
                     return self._attach_direction(None, _direction)
@@ -10520,7 +10617,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         """Bind each scene to its exact audio timeline"""
         subtitle_path = subtitle_data.get("file_path")
 
-        # PATCH D: validate subtitle file before attempting to parse
+        # D: validate subtitle file before attempting to parse
         if not subtitle_path:
             logger.warning("[SUBTITLE VALIDATION] subtitle file path missing - fallback binding activated")
             return self._fallback_scene_binding(scenes)
@@ -10561,13 +10658,13 @@ This content is provided for educational purposes only. Always consult a qualifi
 
                     self._parse_srt_timestamp = _parse_any
 
-            # PATCH D: validate timestamps were actually parsed
+            # D: validate timestamps were actually parsed
             if not matches:
                 logger.warning(
                     "[SUBTITLE VALIDATION] subtitle timing invalid (0 timestamps parsed) - fallback binding activated")
                 return self._fallback_scene_binding(scenes)
 
-            # PATCH D: fixed loop - each timestamp binds exactly one scene.
+            # D: fixed loop - each timestamp binds exactly one scene.
             # BUG was: scene_index never incremented + bound_scenes never appended in
             # the normal case, so the unbound-distributor fired on iteration 0 for
             # all 25 scenes every time.
@@ -10589,7 +10686,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 })
                 scene_index += 1
 
-            # PATCH FORENSIC-5 (v2): scenes are capped (e.g. 25) but subtitle entries are
+            # FORENSIC-5 (v2): scenes are capped (e.g. 25) but subtitle entries are
             # much finer-grained, so the loop above commonly runs out of scenes before
              # running out of timestamps. Spreading the leftover audio span proportionally
             # across every bound scene's existing duration (instead of dumping it all on
@@ -10899,7 +10996,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         normalized = []
         temp_files = []
 
-        # PATCH BATCH-ARTIFACT-BYPASS: detect pre-rendered batch/intermediate merge outputs
+        # BATCH-ARTIFACT-BYPASS: detect pre-rendered batch/intermediate merge outputs
         # so we don't blindly force-CFR re-encode already-compliant timeline chunks.
         # Detection is intentionally NOT just "len(segments) <= 10 and filename" — it
         # checks 2+ segments, prefers a metadata flag if the caller ever sets one, and
@@ -10929,7 +11026,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             fpath = seg.get('file_path')
             target_dur = seg.get('duration', 5.0)
 
-            # PATCH BATCH-ARTIFACT-BYPASS:
+            # BATCH-ARTIFACT-BYPASS:
             # Bypass forced-CFR re-encode ONLY for a batch-artifact segment that also
             # passes a fresh compliance probe (_clip_needs_normalization) and a valid
             # duration probe. Anything that fails either check falls through to the
@@ -10939,7 +11036,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     logger.error(f"[BATCH-MERGE] missing batch file seg={i}: {fpath}")
                     raise FileNotFoundError(f"[BATCH-MERGE] missing batch file seg={i}: {fpath}")
 
-                # FIX: codec/resolution compliance does NOT guarantee PTS/timebase
+                # codec/resolution compliance does NOT guarantee PTS/timebase
                 # continuity across independently-rendered batch files. The concat
                 # demuxer's -c copy join can silently truncate a later batch even
                 # when both pass _clip_needs_normalization — that probe only checks
@@ -11027,7 +11124,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     temp_files.append(Path(result['file_path']))
                 continue
 
-            # ── PATCH Site 3: FREEZE-GUARD — discard unreadable norm output ──
+            # Site 3: FREEZE-GUARD — discard unreadable normalized output.
             if norm_path.exists() and norm_path.stat().st_size > 5000:
                 _hc_actual = await self._get_video_duration(str(norm_path))
                 if _hc_actual <= 0.3:
@@ -11067,7 +11164,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         if not normalized:
             raise ValueError("All segments failed normalization — nothing to concatenate")
 
-        # PATCH C — Post-loop sanity log for batch merge
+        # C — Post-loop sanity log for batch merge
         if _is_batch_merge:
             try:
                 _sum_dur = sum(float(s.get("duration", 0) or 0) for s in normalized)
@@ -11078,7 +11175,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             except Exception:
                 pass
 
-        # PATCH CONCAT-INPUT-TABLE: forensic re-probe of every concat input — never trust
+        # CONCAT-INPUT-TABLE: forensic re-probe of every concat input — never trust
         # only segment['duration']; cross-check against a fresh on-disk probe.
         _concat_input_rows = []
         _sum_input_duration = 0.0
@@ -11112,7 +11209,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             _sum_input_duration, len(_concat_input_rows),
         )
 
-        # PATCH 3B: Validate PTS continuity before concat
+        # 3B: Validate PTS continuity before concat
         async def _validate_pts_continuity(self, path: str) -> bool:
             """Quick check: first PTS should be 0 or near 0."""
             if not path or not Path(path).exists():
@@ -11192,7 +11289,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             concat_content = concat_file.read_text(encoding='utf-8')
             logger.debug(f"concat_list.txt preview:\n{concat_content[:400]}")
 
-            # PATCH CONCAT-MANIFEST-AUDIT: line count must match concat input count exactly
+            # CONCAT-MANIFEST-AUDIT: line count must match concat input count exactly
             _manifest_lines = [ln for ln in concat_content.splitlines() if ln.strip()]
             logger.info(
                 "[CONCAT MANIFEST] line_count=%d | expected_inputs=%d",
@@ -11278,7 +11375,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             label=f"_concatenate_segments_attempt{_concat_attempt}"
                         )
                     else:
-                        # PATCH: attempt 1's -c copy failed the duration check —
+                        # attempt 1's -c copy failed the duration check —
                         # repeating it is pointless if the cause is structural
                         # (mismatched codec params across inputs). Switch to the
                         # tolerant filter-based re-encode concat instead.
@@ -11308,7 +11405,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             total_expected, _out_dur, _missing,
                         )
 
-                        # Fix 2: validate against the narration-bound target when
+                        # 2: validate against the narration-bound target when
                         # available; fall back to the original pre-normalization
                         # scene sum (still narration-derived) otherwise. Do NOT
                         # validate against total_expected — it's already reduced
@@ -11316,7 +11413,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         _validation_target = _orig_scene_total
                         _missing_vs_narration = _validation_target - _out_dur
 
-                        # Fix 1: ±100ms acceptance window (was a 1.0s one-directional
+                        # 1: ±100ms acceptance window (was a 1.0s one-directional
                         # window against the already-reduced normalized target).
                         if _out_dur > 0.3 and abs(_missing_vs_narration) <= 0.1:
                             logger.info(
@@ -11563,7 +11660,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         except Exception:
             return True
 
-            # PATCH 3B: Validate PTS continuity before concat
+            # 3B: Validate PTS continuity before concat
     async def _validate_pts_continuity(self, path: str) -> bool:
         """Quick check: first PTS should be 0 or near 0."""
         if not path or not Path(path).exists():
@@ -11587,7 +11684,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         except Exception:
             return True
 
-    # -- FIX: segment validation helper used by _concatenate_with_transitions --
+    # Segment validation helper used by _concatenate_with_transitions.
     async def _is_valid_segment(self, path: str) -> Tuple[bool, float]:
         """
         Probe a segment file.  Returns (is_valid, duration).
@@ -11833,7 +11930,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 if not Path(result).exists() or Path(result).stat().st_size < 10000:
                     raise FileNotFoundError(f"Batch {idx} output missing or empty: {result}")
                 dur = await self._get_video_duration(result)
-                # ── PATCH: Batch output structural validation ──
+                # Batch output structural validation.
                 if dur <= 0.3 or not await self._has_keyframe_at_start(result):
                     raise FileNotFoundError(
                         f"Batch {idx} output failed structural validation (probed_dur={dur:.2f}s): {result}"
@@ -11969,7 +12066,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     except Exception:
                         pass
 
-                # ── PATCH Site 1: FREEZE-GUARD — discard unreadable norm output ──
+                # Site 1: FREEZE-GUARD — discard unreadable normalized output.
                 if norm_path.exists() and norm_path.stat().st_size > 5000:
                     _norm_actual = await self._get_video_duration(str(norm_path))
                     if _norm_actual <= 0.3:
@@ -12037,7 +12134,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     except Exception:
                         pass
 
-                # PATCH C: self-heal if norm file is missing or corrupt
+                # C: self-heal if norm file is missing or corrupt
                 if not norm_path.exists() or norm_path.stat().st_size < 5000:
                     logger.warning(
                         "[NORMALIZATION RECOVERY] segment=%d reason=missing_or_corrupt action=rebuild", i
@@ -12081,7 +12178,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         normalized.append({'file_path': fpath, 'duration': _orig_dur})
                         continue
 
-                # ── PATCH Site 2: FREEZE-GUARD — discard unreadable rebuilt output ──
+                # Site 2: FREEZE-GUARD — discard unreadable rebuilt output.
                 _norm_actual = await self._get_video_duration(str(norm_path))
                 if _norm_actual <= 0.3:
                     logger.error(
@@ -12116,7 +12213,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         if len(normalized) < 2:
             return normalized[0]['file_path'] if normalized else None
 
-        # ── PATCH 3A: Validate clip has keyframe within first second ────────────
+        # Validate that the clip has a keyframe within the first second.
         for i, seg in enumerate(normalized):
             if not await self._has_keyframe_at_start(seg['file_path']):
                 logger.warning(f" PATCH 3A: Segment {i} lacks starting keyframe — forcing re-encode")
@@ -12146,7 +12243,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         pass
                     logger.warning("PATCH 3A/3B xfade: ffmpeg keyframe/PTS fix timed out — killed")
 
-                # ── PATCH Site 4: FREEZE-GUARD — only swap if output is readable ──
+                # Site 4: FREEZE-GUARD — only swap if output is readable.
                 if _enp.exists() and _enp.stat().st_size > 5000:
                     _fixed_dur = await self._get_video_duration(str(_enp))
                     if _fixed_dur > 0.3:
@@ -12159,7 +12256,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             "(probed=%.2fs) — keeping pre-fix segment as-is", i, _fixed_dur
                         )
 
-        # ── PATCH 3B: Validate PTS continuity before concat ──────────────────────
+        # Validate PTS continuity before concat.
         for i, seg in enumerate(normalized):
             if not await self._validate_pts_continuity(seg['file_path']):
                 logger.warning(f" PATCH 3B: Segment {i} PTS invalid — forcing re-encode with setpts")
@@ -12188,7 +12285,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         pass
                     logger.warning("PATCH 3A/3B xfade: ffmpeg keyframe/PTS fix timed out — killed")
 
-                # ── PATCH Site 5: FREEZE-GUARD — only swap if output is readable ──
+                # Site 5: FREEZE-GUARD — only swap if output is readable.
                 if _enp.exists() and _enp.stat().st_size > 5000:
                     _fixed_dur = await self._get_video_duration(str(_enp))
                     if _fixed_dur > 0.3:
@@ -12201,7 +12298,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                             "(probed=%.2fs) — keeping pre-fix segment as-is", i, _fixed_dur
                         )
 
-        # ── PATCH E: final compliance gate before xfade ──────────────────────────
+        # Final compliance gate before xfade.
         _xfade_ready = []
         for _ei, _eseg in enumerate(normalized):
             if await self._clip_needs_normalization(_eseg['file_path']):
@@ -12235,7 +12332,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         await asyncio.wait_for(_ep.communicate(), timeout=5)
                     except Exception:
                         pass
-                # ── PATCH Site 6: FREEZE-GUARD — only swap if output is readable ──
+                # Site 6: FREEZE-GUARD — only swap if output is readable.
                 if _enp.exists() and _enp.stat().st_size > 5000:
                     _ed = await self._get_video_duration(str(_enp))
                     if _ed > 0.3:
@@ -12257,7 +12354,7 @@ This content is provided for educational purposes only. Always consult a qualifi
 
         normalized = _xfade_ready
 
-        # PATCH XFADE-PREFLIGHT (2B/2C): per-segment forensic probe + lightweight
+        # XFADE-PREFLIGHT (2B/2C): per-segment forensic probe + lightweight
         # compatibility check. Rejects xfade and falls back to hard-cut concat when
         # inputs are clearly unsafe for a crossfade filtergraph.
         _FPS_TOLERANCE = 0.05
@@ -12334,7 +12431,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             right_dur = normalized[i]['duration']
             _safe_fade = min(FADE_DUR, max(prev_dur * 0.3, 0.05))
 
-            # PATCH XFADE-OFFSET-CLAMP (hardening only): cap fade so it can never exceed
+            # XFADE-OFFSET-CLAMP (hardening only): cap fade so it can never exceed
             # the usable duration of either adjacent clip. Guards against degenerate
             # offsets on pathologically short segments.
             _safe_fade = min(_safe_fade, max(prev_dur - _XFADE_OFFSET_EPSILON, 0.01))
@@ -12367,7 +12464,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             logger.debug("RENDER_DURATION_STAGE=pre_concat logging failed: %s", _log_err)
             _orig_scene_total = total_expected
 
-        # ── PATCH: xfade deficit compensation ────────────────────────────────────
+        # Xfade deficit compensation.
         # xfade overlaps clips by _safe_fade at each transition, so the real
         # composed runtime becomes shorter than sum(scene durations).
         # We pad the tail with cloned last frame(s) to restore expected runtime.
@@ -12437,7 +12534,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     if _xfade_stderr_bytes else ""
                 )
                 if output_path.exists() and output_path.stat().st_size > 10000:
-                    # ── PATCH: Verify decode-level validity ──
+                    # Verify decode-level validity.
                     _probe_valid = await self._has_keyframe_at_start(str(output_path))
                     _out_dur = await self._get_video_duration(str(output_path))
                     _missing = total_expected - _out_dur
@@ -12449,7 +12546,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         total_expected, _out_dur, _missing,
                     )
 
-                    # Fix 2: validate against the narration-bound target when
+                    # 2: validate against the narration-bound target when
                     # available; fall back to the original pre-normalization
                     # scene sum (still narration-derived) otherwise. Do NOT
                     # validate against total_expected — it's already reduced by
@@ -12458,7 +12555,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     _validation_target = _orig_scene_total
                     _missing_vs_narration = _validation_target - _out_dur
 
-                    # Fix 1: ±100ms acceptance window (was a 1.0s one-directional
+                    # 1: ±100ms acceptance window (was a 1.0s one-directional
                     # window against the already-reduced normalized target).
                     if not _probe_valid or _out_dur <= 0.3 or abs(_missing_vs_narration) > 0.1:
                         logger.warning(
@@ -12984,7 +13081,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     source=_source,
                     media_type="video" if _is_video else "image",
                     headers=_headers,
-                    # PATCH B1: real asset metadata, when the underlying
+                    # B1: real asset metadata, when the underlying
                     # candidate dict (_raw) carries it.
                     width=_raw.get("width"),
                     height=_raw.get("height"),
@@ -13192,7 +13289,7 @@ This content is provided for educational purposes only. Always consult a qualifi
 
 
         self.asset_selector._total_duration = audio_duration
-        # PATCH SCENE4: propagate duration to scene_analyzer so dynamic scene cap scales correctly
+        # SCENE4: propagate duration to scene_analyzer so dynamic scene cap scales correctly
         self.scene_analyzer._total_duration = audio_duration
 
         script_text = script_data["content"]
@@ -13215,7 +13312,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         if _prebuilt:
             raw_scenes = self._inject_prebuilt_queries(raw_scenes, _prebuilt)
 
-        # PATCH 5: per-scene VIE queries + domain-level visual bias
+        # 5: per-scene VIE queries + domain-level visual bias
         _domain_hint = (self._agent_metadata or {}).get("domain_hint")
         raw_scenes = self._apply_scene_visual_intent(raw_scenes, _domain_hint)
 
@@ -13224,7 +13321,7 @@ This content is provided for educational purposes only. Always consult a qualifi
 
         visuals = []
         expected_scene_count = len(bound_scenes)
-        # Continuity patch: explicit scene-indexed direction store, shared by
+        # Explicit scene-indexed direction store, shared by
         # the main loop and the missing-scene retry loop below. Not a mutable
         # "last scene" pointer — keyed by actual bound-scene index so a retry
         # of scene _idx always reads _idx - 1, never whatever ran most recently.
@@ -13279,15 +13376,15 @@ This content is provided for educational purposes only. Always consult a qualifi
                 i + 1, expected_scene_count, _scene_emotion["emotion"], _raw_durations[i], scene_duration,
             )
 
-            # -- PATCH BUG-3: Modality balancing for long videos (>8 scenes) --
+            # Modality balancing for long videos (>8 scenes).
             # AFTER
-            # PATCH BUG-3: Modality balancing
+            # BUG-3: Modality balancing
             scene_with_dur = {**scene, '_forced_duration': scene_duration}
             _total_so_far = len([v for v in visuals if v.get("type") != "intro_video"])
             _videos_so_far = sum(1 for v in visuals if v.get("type") == "background_video")
             _images_so_far = _total_so_far - _videos_so_far
 
-            # PATCH C: anti-streak - compute media intent for all scenes, not just long videos
+            # C: anti-streak - compute media intent for all scenes, not just long videos
             _scene_text_c = scene.get("text", "") or scene.get("content", "")
             _semantic_intent = self.asset_selector._infer_scene_media_intent(_scene_text_c, topic)
 
@@ -13317,7 +13414,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     i + 1, (_videos_so_far / _total_so_far) * 100
                 )
 
-                # -- PATCH 4: Inject media intent + quota pressure into scene_data -
+                # Inject media intent and quota pressure into scene_data.
             _scene_text_p4 = scene.get("text", "") or scene.get("content", "")
             _media_intent = self.asset_selector._infer_scene_media_intent(_scene_text_p4, topic)
             scene_with_dur["_media_intent"] = _media_intent
@@ -13386,12 +13483,12 @@ This content is provided for educational purposes only. Always consult a qualifi
                 elif (visual['type'] == 'reused_clip'
                       and visual.get('source') == 'last_valid_reuse'
                       and visual.get('file_path')):
-                    # ANTI-FREEZE PATCH: this branch only covers reuses coming from
+                    # Anti-freeze handling: this branch only covers reuses coming from
                     # _last_valid_reuse_result() (identified via source=='last_valid_reuse'),
                     # not _create_color_segment's own already-looped output, which is
                     # left untouched. Validate the actual source duration before ever
                     # assigning a seek offset; if there's no usable headroom, behavior
-                    # is identical to before this patch (offset stays 0).
+                    # is identical to the baseline behavior (offset stays 0).
                     file_dur = await self._get_video_duration(visual['file_path'])
                     if file_dur > 0.5:
                         _reuse_index = visual.get('reuse_index', 1)
@@ -13461,7 +13558,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                         )
                     else:
                         logger.info(f"Scene {i + 1}/{expected_scene_count}: {_sv['type']} ({_sv_dur:.2f}s)")
-                    # PATCH 5: Update quota counters
+                    # 5: Update quota counters
                     if _sv.get("type") == "background_video":
                         self._scene_video_count += 1
                     elif _sv.get("type") in ("image_video", "image"):
@@ -13571,7 +13668,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         _filler_retries = 0
         _max_retry_scenes_per_iteration = 3
 
-        # LEAK 5 PATCH: Bust AI query cache before filler retries
+        # Bust the AI query cache before filler retries.
         _pre_filler_cache_size = len(self._ai_query_cache)
         self._ai_query_cache.clear()
         logger.info(
@@ -13579,7 +13676,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             "to force fresh candidate discovery", _pre_filler_cache_size
         )
 
-        # PATCH 2A: REPLACE the clear with fingerprint-preserving reset
+        # Preserve fingerprint state while resetting retry-specific state.
         # OLD: self.asset_selector._last_used_urls.clear()
         # OLD: self.asset_selector._recent_tags.clear()
 
@@ -13603,7 +13700,7 @@ This content is provided for educational purposes only. Always consult a qualifi
 
             if remaining <= 20.0:
                 logger.info(f"[ANCHOR] Small gap: {remaining:.1f}s - will loop oldest clip")
-                # LEAK 6 PATCH: use oldest clip
+                # Use the oldest clip for this fallback path.
                 _filler_candidate = None
                 for _vs in narration_visuals:  # iterate forward = oldest first
                     if _vs.get('file_path') and Path(_vs['file_path']).exists():
@@ -13716,7 +13813,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 import random as _rnd_af
                 _fill_dur = round(_fill_dur * _rnd_af.uniform(0.85, 1.0), 2)
                 _fill_dur = max(_fill_dur, 1.0)
-                _looped = await self._loop_video(_src['file_path'], _fill_dur)  # FIXED: use _src and _fill_dur
+                _looped = await self._loop_video(_src['file_path'], _fill_dur)  # use _src and _fill_dur
                 # And the re-probe should be on _looped, not _looped_fill:
                 if _looped and Path(_looped).exists():
                     _actual_duration = await self._get_video_duration(_looped)
@@ -13746,7 +13843,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             logger.info(f"[FILLER] adaptive fill complete - final gap={remaining:.1f}s")
         elif remaining > 0.5:
             logger.info(f"[ANCHOR] Padding {remaining:.1f}s gap by looping oldest clip")
-            # LEAK 6 PATCH: use oldest clip
+            # Use the oldest clip for this fallback path.
             _filler_candidate = None
             for _vs in narration_visuals:  # iterate forward = oldest first
                 if _vs.get('file_path') and Path(_vs['file_path']).exists():
@@ -13825,12 +13922,12 @@ This content is provided for educational purposes only. Always consult a qualifi
                     segments.append({'file_path': color['file_path'], 'duration': v['duration']})
             _t_cursor += v['duration']
 
-        # LEAK 4 PATCH: Validate and replace invalid segments
+        # Validate and replace invalid segments.
         validated_segments = []
         _last_good_path: Optional[str] = None
         _seg_rejected = 0
         _seg_replaced = 0
-        _timeline_paths_seen: set = set()  # PATCH: track paths in final timeline
+        _timeline_paths_seen: set = set()  # track paths in final timeline
 
         for i, seg in enumerate(segments):
             _path = seg.get('file_path', '')
@@ -13853,7 +13950,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     except Exception:
                         pass
                 _last_good_path = seg['file_path']
-                _timeline_paths_seen.add(seg['file_path'])  # PATCH: register in seen-set
+                _timeline_paths_seen.add(seg['file_path'])  # register in seen-set
                 validated_segments.append(seg)
             else:
                 _seg_rejected += 1
@@ -13861,7 +13958,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     _seg_replaced += 1
                     _good_actual = await self._get_video_duration(_last_good_path)
                     _safe_dur = min(seg['duration'], _good_actual) if _good_actual > 0.5 else seg['duration']
-                    # PATCH: only reuse _last_good_path if it hasn't already been inserted
+                    # only reuse _last_good_path if it hasn't already been inserted
                     if _last_good_path not in _timeline_paths_seen:
                         logger.warning(f"[WARNING]  Seg {i} invalid - replacing with {Path(_last_good_path).name}")
                         validated_segments.append({'file_path': _last_good_path, 'duration': _safe_dur})
@@ -13899,7 +13996,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             _sp = _seg.get('file_path', '')
             _count = _final_path_counts.get(_sp, 0)
             if _sp and _count >= _final_max_reuse:
-                # Replace with animated fallback - maintains duration budget
+                # with animated fallback - maintains duration budget
                 if getattr(self, "_video_provider_domain", "general") == "medical":
                     logger.error(
                         "FINAL_DEDUP_DIAG seg=%d path=%s count=%d/%d provider=%s timeline=%s",
@@ -13977,7 +14074,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         segments = await self._validate_segments(segments)
         concatenated = await self._concatenate_with_transitions(segments, project_data)
 
-        # FORENSIC: CONCAT INPUT SUMMARY
+        # Concatenated input summary.
         _concat_input_count = len(segments)
         _concat_input_durs_preview = [f"{s['duration']:.1f}" for s in segments[:5]]
         if len(segments) > 5:
@@ -13987,7 +14084,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             "[FORENSIC] CONCAT_INPUT | segments=%d | durations=%s | total_expected=%.2fs",
             _concat_input_count, _concat_input_durs_preview, _concat_input_sum
         )
-        # END FORENSIC
+        #
 
         # PTS normalization
         _pts_fixed = Path(concatenated).with_stem(Path(concatenated).stem + "_pts")
@@ -13999,7 +14096,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             self._ffmpeg_safe_path(_pts_fixed)
         ]
         try:
-            # FORENSIC: PRE-PTS state
+            # State before PTS processing.
             _pre_pts_exists = Path(concatenated).exists()
             _pre_pts_size = Path(concatenated).stat().st_size if _pre_pts_exists else -1
             _pre_pts_duration = await self._get_video_duration(concatenated) if _pre_pts_exists else -1.0
@@ -14007,11 +14104,11 @@ This content is provided for educational purposes only. Always consult a qualifi
                 "[FORENSIC] PRE-PTS | file=%s | exists=%s | size=%d bytes | duration=%.2fs",
                 concatenated, _pre_pts_exists, _pre_pts_size, _pre_pts_duration
             )
-            # END FORENSIC
+            #
 
             await self._run_ffmpeg(_pts_cmd, timeout=120, label="pts_normalize")
 
-            # FORENSIC: POST-FFMPEG state
+            # State after FFmpeg processing.
             _pts_exists = _pts_fixed.exists()
             _pts_size = _pts_fixed.stat().st_size if _pts_exists else -1
             _pts_duration = await self._get_video_duration(str(_pts_fixed)) if _pts_exists else -1.0
@@ -14057,7 +14154,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         _concat_expected_dur = sum(s['duration'] for s in segments)
         _concat_delta = abs(_concat_actual_dur - _concat_expected_dur)
         _drift_percent = (
-                    _concat_delta / _concat_expected_dur * 100) if _concat_expected_dur > 0 else 0  # PATCH P2-DRIFT
+                    _concat_delta / _concat_expected_dur * 100) if _concat_expected_dur > 0 else 0  # P2-DRIFT
         self._last_drift_metrics = {
             "expected_duration": _concat_expected_dur, "actual_duration": _concat_actual_dur,
             "absolute_drift": _concat_delta, "drift_percent": _drift_percent,
@@ -14067,7 +14164,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             f"[INFO] Concat verification: probed={_concat_actual_dur:.2f}s | expected={_concat_expected_dur:.2f}s | delta={_concat_delta:.2f}s | drift={_drift_percent:.2f}%")
 
         if _concat_delta > 15.0:
-            # PATCH: probed file is truth - metadata sum is unreliable after re-encodes/loops
+            # probed file is truth - metadata sum is unreliable after re-encodes/loops
             logger.warning(
                 f" Concat duration drift {_concat_delta:.2f}s "
                 f"(probed={_concat_actual_dur:.2f}s expected={_concat_expected_dur:.2f}s) "
@@ -14097,7 +14194,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             intro_delay=_intro_delay_s,
         )
 
-        # PATCH: verify the final file is actually valid before trusting it.
+        # verify the final file is actually valid before trusting it.
         final_duration = await self._get_video_duration(str(video_file))
         if final_duration <= 0.3:
             logger.error(
@@ -14121,7 +14218,7 @@ This content is provided for educational purposes only. Always consult a qualifi
 
         video_count = sum(1 for v in visuals if v['type'] == 'background_video')
         image_count = sum(1 for v in visuals if v['type'] == 'image_video')
-        # PATCH: expanded fallback taxonomy - includes ALL synthetic/generated/looped types
+        # expanded fallback taxonomy - includes ALL synthetic/generated/looped types
         _TRUE_FALLBACK_TYPES = {
             'intro_fallback', 'color_fallback', 'filler',
             'color_background',  # solid-color ffmpeg segments
@@ -14134,7 +14231,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             or v.get('source') == 'color'  # color composite fallback
         )
 
-        # PATCH 5: Separate retrieval-stage vs render-stage fallback counts
+        # 5: Separate retrieval-stage vs render-stage fallback counts
         _retrieval_fallbacks = sum(
             1 for t in self._scene_telemetry if t.get("asset_type") == "color_fallback"
         )
@@ -14197,7 +14294,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 music_files.extend([str(f) for f in music_dir.glob(pattern.upper())])
         return music_files
 
-    # REPLACE the whole method _guaranteed_music_integration (~line 13845, down to its final `return audio_data`).
+    # the whole method _guaranteed_music_integration (~line 13845, down to its final `return audio_data`).
     # Removes the dead signature-generator block; music now comes only from assets/background_music.
     async def _guaranteed_music_integration(self, audio_data: Dict, project_data: Dict,
                                             music_mode: str = "auto") -> Dict[str, Any]:
@@ -14323,14 +14420,8 @@ This content is provided for educational purposes only. Always consult a qualifi
 
         for attempt in range(max_retries):
             try:
-                _VOICE_MAP = {
-                    "Christopher": "en-US-ChristopherNeural",
-                    "Jennifer":    "en-US-JennyNeural",
-                    "Matthew":     "en-US-GuyNeural",
-                    "Amy":         "en-GB-SoniaNeural",
-                    "Joanna":      "en-US-AriaNeural",
-                }
-                self._current_voice = _VOICE_MAP.get(voice, f"en-US-{voice}Neural").strip()
+                from john_video_package.services.audio.tts_engine import _resolve_explicit_voice
+                self._current_voice = _resolve_explicit_voice(voice).strip()
 
                 # ── Reuse audio already saved by _generate_subtitles_from_edge_tts ──
                 # Both subtitle and audio come from the same single stream, so
@@ -14525,7 +14616,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     script=script_content,
                     hooks=concept_hooks,
                     builder_result=builder_result,
-                    # REPLACE 2/4
+                    # 2/4
                     script_thumbnail_candidates=(
                         [_pre_caption]
                         if (_pre_caption := self._resolve_thumbnail_caption(topic, script_content, concept_hooks))
@@ -14539,7 +14630,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                     _diversity = ThumbnailDiversityEngine()
                     if selected and _diversity.is_blocked(selected):
                         logger.warning(" Selected thumbnail image hard-blocked by diversity engine, trying next-best")
-                        # Phase 1 fix: rank by pipeline.last_ranked (the v2-scored, gate- and
+                        # Rank by pipeline.last_ranked (the v2-scored, gate- and
                         # reuse-filtered, already-sorted candidate list ImagePipeline.select()
                         # just produced) instead of re-sorting the raw, unfiltered `images` by
                         # a stale pre-v2 "score" -- that stale sort could promote a candidate
@@ -14673,11 +14764,14 @@ This content is provided for educational purposes only. Always consult a qualifi
             )
             meta = getattr(self, "_agent_metadata", None)
             meta = meta if isinstance(meta, dict) else {}
+            seo = getattr(self, "_seo_metadata", None)
+            seo = seo if isinstance(seo, dict) else {}
             hooks = list(meta.get("hooks") or [])
             titles = [t for t in ([meta.get("title")] + list(meta.get("titles") or [])) if t]
+            final_title = self._pick_upload_title(topic, script_content, seo, meta)
             caption = pick_specific_caption(
                 list(meta.get("thumbnail_text") or []), topic, script_content,
-                titles=titles, hooks=hooks,
+                titles=titles, hooks=hooks, final_title=final_title,
             )
             if caption:
                 logger.info("Thumbnail caption (specific): %s", caption)
@@ -14689,6 +14783,79 @@ This content is provided for educational purposes only. Always consult a qualifi
         except Exception as _cap_err:
             logger.warning("Thumbnail caption resolution failed: %s", _cap_err)
         return None
+
+    def _gated_titles(self, topic: str, script: str, seo: Dict, agent: Dict) -> List[str]:
+        """All AI title candidates that pass the quality gate, deduped, in priority order."""
+        seo = seo if isinstance(seo, dict) else {}
+        agent = agent if isinstance(agent, dict) else {}
+        _norm = lambda s: " ".join(re.findall(r"[a-z0-9]+", str(s).lower()))
+        _content_words, _ref_topic, _ref_script = None, set(), set()
+        try:
+            from john_video_package.services.thumbnail.thumbnail_caption_generator import (
+                _content_words, _distinct_script_words,
+            )
+            _ref_topic = _content_words(topic)
+            _ref_script = _distinct_script_words(script)
+        except Exception:
+            _content_words = None
+        candidates = ([seo.get('primary_title')] + list(seo.get('alternative_titles') or [])
+                      + [agent.get('title')])
+        out, seen = [], set()
+        for cand in candidates:
+            t = " ".join(str(cand or "").split())
+            if not t or len(t) > 60 or _norm(t) in seen:
+                continue
+            if _GENERIC_TITLE_RE.search(_norm(t)):
+                continue
+            if _content_words is not None and (_ref_topic or _ref_script):
+                cw = _content_words(t)
+                if not ((cw & _ref_topic) or len(cw & _ref_script) >= 2):
+                    continue
+            seen.add(_norm(t))
+            out.append(t)
+        return out
+
+    def _pick_upload_title(self, topic: str, script: str, seo: Dict, agent: Dict) -> str:
+        """First gated AI title; else a topic-derived fallback (<=60 chars). Never truncates a candidate."""
+        gated = self._gated_titles(topic, script, seo, agent)
+        if gated:
+            return gated[0]
+        base = " ".join(str(topic or "").split()).rstrip(".!?")
+        base = " ".join(_GENERIC_TITLE_RE.sub(" ", base).split()) or "Video"
+        base = base[:1].upper() + base[1:]
+        if len(base) > 60:
+            base = base[:60].rsplit(" ", 1)[0] or base[:60]
+        return base
+
+    def _write_publish_metadata(self, project_data: Dict, script_data: Dict, video_data: Dict, topic: str) -> None:
+        """Save upload metadata, AI title candidates and the user's own title to
+        publish_metadata.json, the file publisher.load_project() already reads."""
+        try:
+            script = script_data.get('content', '')
+            agent = getattr(self, '_agent_metadata', None) or {}
+            seo = getattr(self, '_seo_metadata', None) or {}
+            try:  # re-enrich now that the real duration is known (as _handle_platform_upload does)
+                _mgr = getattr(self, '_metadata_generator', None)
+                if _mgr:
+                    seo = _mgr.enrich_with_seo(
+                        topic=topic, script=script,
+                        scenes=getattr(self, '_bound_scenes_for_seo', None),
+                        video_duration=float(video_data.get('duration_seconds', 0) or 0),
+                    ) or seo
+            except Exception as _e:
+                logger.warning("SEO re-enrich failed: %s", _e)
+            data = {
+                "topic": topic,
+                "title": self._pick_upload_title(topic, script, seo, agent),
+                "titles": self._gated_titles(topic, script, seo, agent)[:4],
+                "own_title": getattr(self, '_own_title', '') or "",
+                "description": seo.get('seo_description') or agent.get('description') or "",
+                "tags": seo.get('youtube_tags') or agent.get('tags') or [],
+            }
+            out = Path(project_data["project_folder"]) / "publish_metadata.json"
+            out.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as _e:
+            logger.warning("publish_metadata.json not written: %s", _e)
 
     async def get_thumbnail_analytics(self, experiment_id: str = None) -> Dict[str, Any]:
         """Get thumbnail performance analytics"""
@@ -14814,7 +14981,8 @@ This content is provided for educational purposes only. Always consult a qualifi
                                     audience: str = "general",
                                     tone: str = "auto",
                                     outline: str = "",
-                                    music_mode: str = "auto") -> Dict[str, Any]:
+                                    music_mode: str = "auto",
+                                    own_title: Optional[str] = None) -> Dict[str, Any]:
         """[TARGET] COMPLETE VIDEO PIPELINE with smart asset selection and enhanced script control.
 
         music_mode: "auto" | "signature" | "library"
@@ -14831,12 +14999,13 @@ This content is provided for educational purposes only. Always consult a qualifi
         self.asset_cache.set_retry_limit(max_retries)
         self.vi_scene_memory = SceneMemory()
         self._current_topic = topic
+        self._own_title = " ".join((own_title or "").split())
         self.asset_mode = asset_mode
         video_id = f"{topic.replace(' ', '_')}_{int(time.time())}"
 
         self._intro_fallback_count = 0
 
-        # PATCH: derive topic-aware music style for SignatureMusicGenerator routing
+        # derive topic-aware music style for SignatureMusicGenerator routing
         _topic_lower = topic.lower()
         if any(w in _topic_lower for w in ["god", "faith", "prayer", "bible", "spiritual", "church", "jesus"]):
             self._current_music_style = "spiritual"
@@ -15149,6 +15318,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             else:
                 upload_data = {"upload_skipped": True, "reason": "upload_flag_false"}
 
+            self._write_publish_metadata(project_data, script_data, video_data, topic)
             update_pipeline_state("results_compilation", "completed")
             final_results = self._compile_production_results(
                 project_data,
@@ -15189,7 +15359,7 @@ This content is provided for educational purposes only. Always consult a qualifi
             cutoff = time.time() - 300  # 5 minutes
             cleaned = 0
             for f in temp_dir.glob("temp_*"):
-                # PATCH: Skip protected temp files still in use
+                # Skip protected temp files still in use
                 if str(f) in self._protected_temp_paths:
                     continue
 
@@ -15209,7 +15379,7 @@ This content is provided for educational purposes only. Always consult a qualifi
         if not topic or len(topic.strip()) < 2:
             raise ValueError("Topic must be at least 2 characters long")
 
-            # PATCH VOICE-VALIDATION-SOURCE-OF-TRUTH: don't hand-maintain a second voice
+            # VOICE-VALIDATION-SOURCE-OF-TRUTH: don't hand-maintain a second voice
             # list here — it WILL drift from tts_engine.py's real alias map (it already had,
             # silently rejecting valid voices like Guy/Davis/Brian/Ryan/etc). Import the
             # actual map instead.
@@ -15275,11 +15445,8 @@ This content is provided for educational purposes only. Always consult a qualifi
                 logger.warning("SEO re-enrich failed: %s", _e)
 
             # Prefer SEO-enriched fields; fall back to raw agent output
-            _title = (
-                _seo.get('primary_title')
-                or _agent.get('title', '')
-                or topic
-            )
+            _title = (getattr(self, '_own_title', '') or '').strip() or self._pick_upload_title(
+                topic, script_data.get('content', ''), _seo, _agent)
             _description = (
                 _seo.get('seo_description')
                 or _agent.get('description')
@@ -15883,7 +16050,7 @@ This content is provided for educational purposes only. Always consult a qualifi
                 except Exception:
                     pass
             self._looped_clip_cache.clear()
-            if hasattr(self, "_normalization_cache"):  # PATCH P2-CACHE
+            if hasattr(self, "_normalization_cache"):  # P2-CACHE
                 self._normalization_cache.clear()
 
         if hasattr(self, '_used_looped_paths'):

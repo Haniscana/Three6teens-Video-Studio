@@ -236,7 +236,7 @@ class SceneMatcher:
                 if len(word) > 4 and word.lower() not in ['this', 'that', 'these', 'those', 'what', 'when', 'where']:
                     query_parts.append(word.lower())
 
-        # PATCH: generic medical penalty — penalise stock-photo clichés, boost disease entities
+        # generic medical penalty — penalise stock-photo clichés, boost disease entities
         _GENERIC_MEDICAL_PENALTY = {
             "doctor smiling", "hospital hallway", "medical office",
             "clipboard", "waiting room", "generic healthcare", "corporate nurse",

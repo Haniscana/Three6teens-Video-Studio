@@ -439,8 +439,7 @@ class TypographyIntelligenceEngine:
         if style == CompositionStyle.MINIMALIST:
             return EmphasisStrategy.NONE
 
-        if style in (CompositionStyle.SCIENTIFIC, CompositionStyle.MEDICAL,
-                     CompositionStyle.DOCUMENTARY):
+        if style in (CompositionStyle.MEDICAL, CompositionStyle.DOCUMENTARY):
             return EmphasisStrategy.OUTLINE_ONLY
 
         if emotion in ("fear", "urgency") or signals.get("is_warning"):

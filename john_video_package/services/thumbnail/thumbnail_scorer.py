@@ -93,7 +93,7 @@ class ThumbnailScorer:
         Return domain-adaptive face composition weight.
         Replaces the hardcoded _FACE_COMP_WEIGHT = 1.8 in image_pipeline.py.
         """
-        # ── PATCH: domain-aware face weight ──────────────────────────────
+# domain-aware face weight ──────────────────────────────
         try:
             from .semantic_intelligence_patch import SemanticScorer as _SS
         except ImportError:

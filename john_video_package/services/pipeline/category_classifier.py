@@ -306,7 +306,7 @@ def category_hit_counts(text: str) -> Dict[str, int]:
     return {cat: word_match_count(text_lower, kws) for cat, kws in _CATEGORY_KEYWORDS.items()}
 
 
-# Patch 4b — provider priority from the Scene Director's own `visual_modality`
+# 4b — provider priority from the Scene Director's own `visual_modality`
 # instead of the static topic_category table. Closed 12-value enum; kept in
 # sync with SceneDirector._SYSTEM_PROMPT and intelligent_orchestrator's
 # _VIDEO_CAPABLE_MODALITIES (the same 4 values).

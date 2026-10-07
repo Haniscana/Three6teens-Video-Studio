@@ -52,7 +52,7 @@ class OntologyAttention:
         base_scores = self._compute_direct_scores(intent)
         propagated = self._propagate_graph(base_scores)
 
-        # ── PATCH 3: Disease-system overrides to correct graph mis-routing ──────
+        # Disease-system overrides to correct graph mis-routing.
         _intent_condition = (intent.get("condition") or "").lower().replace(" ", "_").strip()
         if not _intent_condition:
             # Empty condition → no override can ever fire; skip entirely
@@ -79,7 +79,7 @@ class OntologyAttention:
                     )
                     break
 
-                # ── PATCH 4: Disease complication + semantic signal propagation ────────
+                # Disease complication and semantic signal propagation.
                 # Only run if graph produced signal — prevents non-medical topics from
                 # accumulating score through complication/semantic maps on empty input.
             if propagated:
@@ -195,7 +195,7 @@ class OntologyAttention:
 
         return propagated
 
-    # PATCH 4: DISEASE COMPLICATION PROPAGATION
+    # 4: DISEASE COMPLICATION PROPAGATION
 
     def _apply_disease_complication_map(
             self,
@@ -219,7 +219,7 @@ class OntologyAttention:
 
         return result
 
-    # PATCH 4: SEMANTIC SIGNAL BOOST
+    # 4: SEMANTIC SIGNAL BOOST
 
     def _apply_semantic_signal_boost(
             self,

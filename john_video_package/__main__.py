@@ -15,6 +15,7 @@ import argparse
 import logging
 import os
 
+from john_video_package.config.app_paths import projects_root
 from john_video_package.config.token_config import list_available_accounts
 
 logging.basicConfig(level=logging.INFO)
@@ -39,7 +40,7 @@ async def main():
     parser.add_argument('--audience', type=str, default='general',
                         help='Target audience — adjusts language complexity')
 
-    # FIXED: Removed choices restriction - now accepts ANY tone string
+    # Removed choices restriction - now accepts ANY tone string
     parser.add_argument('--tone', type=str, default='general_informative',
                         help='Script tone. Examples: medical_serious, empathetic_medical, spiritual_inspirational, '
                              'storytelling, urgent_medical, youth_friendly, preventive_focus, general_informative, '
@@ -69,11 +70,12 @@ async def main():
         action="store_true",
         help="Preview selected media before rendering"
     )
+    parser.add_argument("--title", type=str, default="", help="Own video title (optional)")
 
     args = parser.parse_args()
     logger.info(f" CLI account={args.account}")
 
-    # ── PATCH BUG-4: Safe upload account gate (GUI picker) ────────────────────
+    # Safe upload account gate using the GUI picker.
     def _run_account_picker_gui(known_accounts: list) -> str:
         """
         Open a small tkinter window.
@@ -234,6 +236,15 @@ async def main():
         return ""
 
     # Only gate when --upload is active AND user did not explicitly name an account
+    if (
+        getattr(args, "upload", False)
+        and getattr(args, "account", "default") == "default"
+        and os.getenv("JOHN_VIDEO_NO_PROMPT") == "1"
+    ):
+        logger.error(
+            "Upload requires an explicit account when interactive prompts are disabled."
+        )
+        sys.exit(1)
     if getattr(args, "upload", False) and getattr(args, "account", "default") == "default":
         _accounts = list_available_accounts()
 
@@ -252,9 +263,7 @@ async def main():
     if args.resume:
         import json as _json
         _pkg_root = Path(__file__).parent.parent
-        _projects_root = _pkg_root / "projects"
-        if not _projects_root.exists():
-            _projects_root = Path.cwd() / "projects"
+        _projects_root = projects_root(_pkg_root / "projects")
         _checkpoint_data = None
         _resume_folder = None
         if _projects_root.exists():
@@ -346,6 +355,7 @@ async def main():
     try:
         from john_video_package.core.models import VideoConfig
         config = VideoConfig()
+        config.project_folder = projects_root(Path(__file__).parent.parent / "projects")
     except ImportError as e:
         logger.error(f" Could not import VideoConfig: {e}")
 
@@ -354,7 +364,7 @@ async def main():
             pass
 
         config = SimpleConfig()
-        config.project_folder = Path.cwd() / "projects"
+        config.project_folder = projects_root(Path(__file__).parent.parent / "projects")
 
     # SIMPLE IMPORT - try direct import first
     try:
@@ -434,7 +444,8 @@ async def main():
             timeout_minutes=args.timeout,
             audience=args.audience,
             tone=args.tone,
-            outline=args.outline
+            outline=args.outline,
+            own_title=args.title
         )
 
         if result.get("success"):

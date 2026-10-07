@@ -861,7 +861,7 @@ class VisualPlanner:
         import asyncio
         import aiohttp
 
-        # PATCH E: skip AI calls entirely while in 429 cooldown
+        # E: skip AI calls entirely while in 429 cooldown
         if hasattr(self, '_rate_limit_until') and _time.monotonic() < self._rate_limit_until:
             _remaining = self._rate_limit_until - _time.monotonic()
             logger.info(

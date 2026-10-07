@@ -5,6 +5,19 @@ from enum import Enum
 
 class VoiceOption(str, Enum):
     CHRISTOPHER = "Christopher"
+    RYAN = "Ryan"
+    CONNOR = "Connor"
+    GUY = "Guy"
+    DAVIS = "Davis"
+    ANDREW = "Andrew"
+    ERIC = "Eric"
+    JENNIFER = "Jennifer"
+    LIBBY = "Libby"
+    ARIA = "Aria"
+    SONIA = "Sonia"
+    WILLIAM = "William"
+
+    # Legacy aliases retained for backward compatibility.
     EMMA = "Emma"
     BRIAN = "Brian"
     AMY = "Amy"

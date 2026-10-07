@@ -97,7 +97,7 @@ class SubtitleEngine:
         # Remove extra whitespace
         script = ' '.join(script.split())
 
-        # Fix common issues
+        # common issues
         script = script.replace('..', '.')
         script = script.replace(' .', '.')
         script = script.replace(' ,', ',')

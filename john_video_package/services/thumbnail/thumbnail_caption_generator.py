@@ -88,7 +88,8 @@ _GENERIC_CAPTION_RE = re.compile(
     r"shocking\s+(?:truth|reality)|the\s+truth\s+about|what\s+they\s+don.?t\s+(?:want|tell)|"
     r"what\s+nobody\s+(?:tells|explains|talks)|you\s+won.?t\s+believe|must\s+(?:see|watch)|"
     r"watch\s+this|secret\s+revealed|silent\s+\w+\s+damage|everything\s+you\s+need\s+to\s+know|"
-    r"changes\s+everything|explained\s+simply|(?:you|we)\s+need\s+to\s+(?:know|see)",
+    r"changes\s+everything|explained\s+simply|(?:you|we)\s+need\s+to\s+(?:know|see)|"
+    r"(?:complete|ultimate|full|definitive)[\s\-]+guide",
     re.IGNORECASE,
 )
 
@@ -143,9 +144,22 @@ def is_generic_caption(caption, topic: str = "", script: str = "") -> bool:
     return False
 
 
-def pick_specific_caption(candidates, topic: str, script: str = "", titles=None, hooks=None):
+def _overlaps_title(caption, title) -> bool:
+    """True if the caption is the title, a leading fragment of it, or mostly the same words."""
+    _n = lambda s: " ".join(re.findall(r"[a-z0-9]+", str(s or "").lower()))
+    nc, nt = _n(caption), _n(title)
+    if not nc or not nt:
+        return False
+    if nt.startswith(nc) or nc.startswith(nt):
+        return True
+    c, t = _content_words(caption), _content_words(title)
+    return bool(c and t) and len(c & t) / len(c | t) >= 0.7
+
+def pick_specific_caption(candidates, topic: str, script: str = "", titles=None, hooks=None,
+                          final_title: str = ""):
     """Best non-generic on-thumbnail caption from script-agent candidates, then
-    agent titles/hooks that are already headline-short. Returns None if none qualify."""
+    agent titles/hooks that are already headline-short. Returns None if none qualify.
+    A caption that is, starts like, or mostly repeats `final_title` is skipped."""
     pool = []
     for c in candidates or []:
         t = _clean_caption(c)
@@ -164,6 +178,8 @@ def pick_specific_caption(candidates, topic: str, script: str = "", titles=None,
     for text, bonus in pool:
         if is_generic_caption(text, topic, script):
             continue
+        if final_title and _overlaps_title(text, final_title):
+            continue
         cw = _content_words(text)
         n = len(text.split())
         score = (2.0 * len(cw & anchor) + 1.0 * len(cw & distinct)
@@ -172,8 +188,6 @@ def pick_specific_caption(candidates, topic: str, script: str = "", titles=None,
         if score > best_score:
             best, best_score = text, score
     return best
-
-
 def build_topic_caption(topic: str, script: str = ""):
     """Deterministic last resort: '<TOPIC KEY PHRASE>: <2 distinctive script terms>'."""
     words = [w for w in re.sub(r"[^\w\s'-]", " ", str(topic or "")).split()

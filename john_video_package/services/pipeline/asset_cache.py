@@ -109,7 +109,7 @@ class AssetCache:
         # Download
         try:
             async with aiohttp.ClientSession() as session:
-                timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # PATCH: was 45/10
+                timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # was 45/10
                 async with session.get(url, headers=headers, timeout=timeout_obj) as response:
                     if response.status == 200:
                         # Ensure directory exists

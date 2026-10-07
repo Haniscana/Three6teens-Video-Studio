@@ -24,24 +24,15 @@ def setup_logging():
 
 # Voice Normalization
 def normalize_voice(user_voice: str) -> str:
-    valid_voices = ["Christopher", "Jennifer", "Matthew", "Amy", "Joanna"]
+    from john_video_package.services.audio.tts_engine import _resolve_explicit_voice
 
-    voice_map = {
-        "en": "Christopher",  #  male default
-    }
+    requested = (user_voice or "Christopher").strip()
 
-    voice = user_voice
+    if _resolve_explicit_voice(requested) is None:
+        print(f"Invalid voice '{user_voice}', defaulting to Christopher")
+        requested = "Christopher"
 
-    # Map language → voice
-    if voice in voice_map:
-        voice = voice_map[voice]
-
-    # Validate
-    if voice not in valid_voices:
-        print(f" Invalid voice '{user_voice}', defaulting to Christopher")
-        voice = "Christopher"
-
-    return voice
+    return requested
 
 
 # Main Async Logic

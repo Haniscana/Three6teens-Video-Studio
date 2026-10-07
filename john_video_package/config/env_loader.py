@@ -17,6 +17,9 @@ Search order
     3. grandparent of the working dir   ../../.env
     4. Linux user config directory      ~/.config/john_video/.env
     5. Windows user config directory    %LOCALAPPDATA%/JohnVideo/.env
+    6. Windows roaming config directory %APPDATA%/JohnVideo/.env
+       (plus JOHN_VIDEO_ENV_FILE first, and <exe>/.env, <exe>/data/.env
+       for frozen builds — see _candidate_paths for the exact order)
 
 Usage
 -----
@@ -47,8 +50,14 @@ def _candidate_paths() -> list[Path]:
     _explicit = os.getenv("JOHN_VIDEO_ENV_FILE", "").strip()
     if _explicit:
         candidates.append(Path(os.path.expanduser(_explicit)))
+
+    from john_video_package.config.app_paths import data_root, use_data_root
+    if use_data_root():
+        candidates.append(data_root() / ".env")
     if getattr(sys, "frozen", False):  # packaged .exe: .env next to the exe
         candidates.append(Path(sys.executable).resolve().parent / ".env")
+        # GUI credential store location for frozen builds
+        candidates.append(Path(sys.executable).resolve().parent / "data" / ".env")
     candidates += [
         cwd / ".env",
         cwd.parent / ".env",
@@ -59,6 +68,11 @@ def _candidate_paths() -> list[Path]:
     localappdata = os.getenv("LOCALAPPDATA")
     if localappdata:
         candidates.append(Path(localappdata) / "JohnVideo" / ".env")
+
+    # GUI credential store location on Windows (roaming profile)
+    appdata = os.getenv("APPDATA")
+    if appdata:
+        candidates.append(Path(appdata) / "JohnVideo" / ".env")
 
     return candidates
 
@@ -84,6 +98,14 @@ def _ask_user_for_env() -> Optional[Path]:
     except Exception:
         p = input("Path to your .env file (blank to skip): ").strip() if sys.stdin and sys.stdin.isatty() else ""
     return Path(os.path.expanduser(p)) if p else None
+
+
+def get_loaded_env_path() -> Optional[str]:
+    """
+    Return the path of the `.env` file already loaded by `load_environment()`,
+    or None if nothing has been loaded (yet). Never searches, never prompts.
+    """
+    return _ENV_LOADED_PATH
 
 
 def load_environment() -> Optional[str]:

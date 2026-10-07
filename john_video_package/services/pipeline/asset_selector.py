@@ -1,6 +1,6 @@
 """
 Asset Selector - Fetches and scores assets from Pexels, Pixabay, and Unsplash.
-KEY FIX: Anatomical keyword detection forces precise medical search queries
+KEY  Anatomical keyword detection forces precise medical search queries
          so "placenta" never returns a "brain" image.
 """
 
@@ -166,7 +166,7 @@ except ImportError:
 
                     async def download_asset(self, url, source, media_type, headers=None,
                                               width=None, height=None, file_size=None):
-                        # PATCH B1: accepts (and ignores) the optional metadata
+                        # B1: accepts (and ignores) the optional metadata
                         # kwargs so this fallback stays signature-compatible with
                         # every _download_with_retry() call site. This dummy
                         # implementation never did URL/size-based timeout
@@ -498,7 +498,7 @@ _MODERN_CHURCH_PENALTY_TERMS = {
     "office", "stage lighting",
 }
 
-# PATCH 6: terms that signal an asset is an educational diagram/illustration.
+# Terms that signal an asset is an educational diagram or illustration.
 # Used in _score_asset to exempt these images from the base video-preference demotion.
 _ANTI_CINEMATIC_OK_TERMS = frozenset({
     "diagram", "illustration", "schematic", "labeled", "annotated",
@@ -601,14 +601,14 @@ PROVIDER_REGISTRY: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# ── Patch G: provider-aware anatomy query vocabulary ───────────────────────
+# Provider-aware anatomy query vocabulary.
 # Centralized here (not scattered through fetch methods) so every provider
 # funnels through one transformation point: _transform_query_for_provider().
 # Generic stock-photography phrasing that anatomy-inventory providers don't
 # index well — stripped ONLY from queries that already carry anatomy signal,
 # never injected or removed from non-anatomy (lifestyle/clinical/general)
 # queries, which pass through completely unchanged.
-# REPLACE 1 — asset_selector.py
+# 1 — asset_selector.py
 _STOCK_PHOTO_CONTAMINANT_PHRASES = (
     "doctor talking", "hospital patient",  # multi-word phrases first
     "people", "interaction", "lifestyle",
@@ -784,6 +784,78 @@ def _canonicalize_retrieval_medical_entity(query: str) -> tuple[str, Optional[st
     return f"{query[:match.start()]}{canonical}{query[match.end():]}", canonical
 
 
+# Commons search (CirrusSearch) ANDs every term against a file's title,
+# description and categories, so each extra scaffolding word ("active",
+# "biological", "anatomical diagram") shrinks the result set toward zero.
+# These words carry no retrieval value for Commons and are dropped from the
+# relaxed variants below.
+_WIKIMEDIA_RELAX_DROP = frozenset({
+    "anatomical", "anatomy", "diagram", "illustration", "image", "images",
+    "active", "biological", "biology", "normal", "human", "view", "views",
+    "structure", "structures", "function", "functions", "process", "concept",
+    "overview", "detailed", "medical", "scientific", "educational",
+})
+
+
+def _wikimedia_relaxed_queries(query: str, anchor_term: str = None, protected_terms=None) -> List[str]:
+    """Ordered ladder of progressively shorter Commons queries.
+
+    [0] the query exactly as given
+    [1] scaffolding removed, at most 3 terms
+    [2] the 2 most specific terms
+    [3] a single term, ONLY if it is a protected (topic/scene) term
+
+    `protected_terms` are the video topic's subject and the scene's planner terms.
+    Every relaxed variant must still contain one of them, otherwise a query like
+    "ophthalmic" or "complex" matches opticians, hospitals and fossils.
+    """
+    base = " ".join(str(query or "").split())
+    if not base:
+        return []
+    words = [w.strip(".,;:\"'()[]") for w in base.split()]
+    words = [w for w in words if w]
+    seen, content = set(), []
+    for w in words:
+        lw = w.lower()
+        if lw in _WIKIMEDIA_RELAX_DROP or lw in seen:
+            continue
+        seen.add(lw)
+        content.append(w)
+    if not content:
+        content = words[:1]
+
+    prot = {str(p).lower().strip() for p in (protected_terms or []) if p}
+
+    def _is_prot(w: str) -> bool:
+        lw = w.lower()
+        return lw in prot or lw.rstrip("s") in prot
+
+    anchor_norm = (anchor_term or "").lower().strip()
+
+    def _specificity(item):
+        idx, w = item
+        lw = w.lower()
+        is_anchor = bool(anchor_norm) and (lw in anchor_norm.split() or lw == anchor_norm)
+        return (0 if _is_prot(w) else 1, 0 if is_anchor else 1, -len(w), idx)
+
+    def _top(n):
+        ranked = sorted(enumerate(content), key=_specificity)[:n]
+        return " ".join(w for _, w in sorted(ranked, key=lambda p: p[0]))
+
+    ladder = [base, _top(3), _top(2)]
+    _single = _top(1)
+    if _is_prot(_single):
+        ladder.append(_single)
+    out, seen_q = [], set()
+    for q in ladder:
+        if prot and q != base and not any(_is_prot(w) for w in q.split()):
+            continue
+        key = q.lower()
+        if q and key not in seen_q:
+            seen_q.add(key)
+            out.append(q)
+    return out
+
 def _compact_narrative_query(
         query: str, max_terms: int = 5, anchor_term: str = None,
         protected_phrase: Optional[str] = None,
@@ -867,7 +939,7 @@ class AssetSelector:
 
     def _log_provider_connection_issue(self, provider: str, error: Exception) -> None:
         """
-        PATCH 2: connection-failure diagnostics. First connection failure for
+         connection-failure diagnostics. First connection failure for
         a given provider during this render logs at WARNING; subsequent
         failures from that same provider degrade to DEBUG so a sustained
         outage doesn't flood the logs. Does not alter acquisition/retry
@@ -883,7 +955,7 @@ class AssetSelector:
         self.config = config
         self.cache = asset_cache if asset_cache else AssetCache(Path.cwd() / "assets" / "downloaded")
         self.used_assets = set()
-        self._url_use_count: Dict[str, int] = {}  # FIX: per-URL reuse counter
+        self._url_use_count: Dict[str, int] = {}  # per-URL reuse counter
         self.api_keys = self._load_api_keys()
         self.gender_detector = GenderDetector()
 
@@ -1025,7 +1097,7 @@ class AssetSelector:
         self._provider_health: Dict[str, Dict[str, float]] = {}
         self._provider_connection_warned: set = set()
 
-        # PATCH: motion-aware video query suffixes
+        # motion-aware video query suffixes
         self._VIDEO_MOTION_TERMS = [
             # Original
             "real footage", "people", "interaction",
@@ -1197,7 +1269,7 @@ class AssetSelector:
         self.MAX_USAGE_PER_IMAGE = 2
         self._current_render_eligibility = None
         self._current_render_commit = None
-        self.GLOBAL_RECENT_WINDOW = 5  # PATCH: wider anti-cluster window
+        self.GLOBAL_RECENT_WINDOW = 5  # wider anti-cluster window
         self._last_used_urls: list = []  # ring-buffer for recent window
         self._image_use_count: dict = {}  # separate image usage counter
         self._used_image_ids: set = set()
@@ -1319,7 +1391,7 @@ class AssetSelector:
     @staticmethod
     def _infer_scene_media_intent(scene_text: str, topic: str) -> str:
         """
-        PATCH 1 — Deterministic keyword-based media intent classifier.
+        Deterministic keyword-based media intent classifier.
         Returns: 'video_heavy' | 'balanced' | 'image_heavy'
         NO LLM calls. Pure keyword matching.
         """
@@ -1654,7 +1726,7 @@ class AssetSelector:
         if medical or scene_provider_domain == "medical":
             return ["wikimedia"]
 
-        # PATCH MEDICAL-PEXELS-EXCLUDE: these precision routes are only ever
+        # MEDICAL-PEXELS-EXCLUDE: these precision routes are only ever
         # reached via medical-only trigger terms (_ANATOMY_ROUTE_TERMS /
         # _SCAN_ROUTE_TERMS), but `domain` is the authoritative medical signal
         # set by _is_medical_topic() upstream — gate on it explicitly rather
@@ -1694,7 +1766,7 @@ class AssetSelector:
         )
         if _scan_route_match:
             sources = ["openi", "pixabay"] if _is_medical_domain else ["openi", "pexels", "pixabay"]
-            # Issue B fix: this precision route bypasses the registry-driven loop
+            # This precision route bypasses the registry-driven loop.
             # below (and its health-check gate), so an unhealthy Open-i was never
             # excluded here even after PROVIDER_REGISTRY["openi"]["requires_health_check"]
             # was turned on. Apply the same existing gate/threshold here instead of
@@ -1713,7 +1785,7 @@ class AssetSelector:
         for name, cfg in PROVIDER_REGISTRY.items():
             if not cfg["enabled"] or domain_key not in cfg["domain_priority"]:
                 continue
-            # PATCH MEDICAL-PEXELS-EXCLUDE: keep Pexels out of structural
+            # MEDICAL-PEXELS-EXCLUDE: keep Pexels out of structural
             # medical routes, while allowing it for clinical/general medical
             # scenes such as consultation, monitoring, and prevention.
             if domain_key == "medical" and name == "pexels" and _is_structural_medical:
@@ -1739,7 +1811,7 @@ class AssetSelector:
                         continue
             candidates.append((name, cfg["domain_priority"][domain_key]))
         candidates.sort(key=lambda t: t[1])
-        # PATCH MEDICAL-PEXELS-EXCLUDE: default fallback must not reintroduce
+        # MEDICAL-PEXELS-EXCLUDE: default fallback must not reintroduce
         # Pexels for medical scenes when the registry loop yields no candidates.
         _default_sources = ["wikimedia", "pixabay"] if domain_key == "medical" else ["pexels", "pixabay"]
         sources = [c[0] for c in candidates] or _default_sources
@@ -1750,7 +1822,7 @@ class AssetSelector:
         cfg = PROVIDER_REGISTRY.get(provider, {})
         q, _retrieval_entity = _canonicalize_retrieval_medical_entity(query)
 
-        # Patch G: provider-aware anatomy vocabulary. Only engages when the
+        # Provider-aware anatomy vocabulary. Only engages when the
         # incoming query already carries anatomy/diagram signal (same signal
         # _select_sources() uses for anatomy routing, plus an "anatom" prefix
         # check to also catch "anatomical"). Non-anatomy queries — lifestyle,
@@ -1773,6 +1845,7 @@ class AssetSelector:
             cleaned = " ".join(cleaned.split())
             compacted = _compact_narrative_query(
                 cleaned,
+                max_terms=4,
                 anchor_term=anchor_term,
                 protected_phrase=_retrieval_entity,
             )
@@ -1809,7 +1882,9 @@ class AssetSelector:
 
         if provider == "wikimedia":
             if not any(m in ql for m in _WIKIMEDIA_ANATOMY_MARKERS):
-                query = f"{query} anatomical diagram"
+                # One marker word, not two: Commons ANDs terms, and
+                # "anatomical diagram" (2 terms) rarely co-occurs in descriptions.
+                query = f"{query} anatomy"
         elif provider == "pixabay":
             if not any(m in ql for m in _PIXABAY_ANATOMY_MARKERS):
                 query = f"{query} medical illustration"
@@ -1874,7 +1949,7 @@ class AssetSelector:
           4. Scene text keywords
           5. Topic words
 
-        FIX: For clinical/general modality, the anatomy override is skipped.
+         For clinical/general modality, the anatomy override is skipped.
         "heart anatomy medical illustration" routes to wikimedia (diagrams);
         for a clinical scene we want "heart medical doctor" on pexels instead.
         """
@@ -1891,7 +1966,7 @@ class AssetSelector:
                 logger.info(f" Anatomy override query: '{anatomy_query}'")
                 return anatomy_query
 
-        # ── 1b. Christian/Biblical enrichment (PATCH) ────────────────────────
+        # Christian/Biblical enrichment.
         # Runs ONLY for biblical genre; skips anatomy/medical paths entirely.
         # Enriches Pexels queries toward ancient biblical-era visuals.
         if _detect_biblical_context(scene_text, topic):
@@ -2134,7 +2209,7 @@ class AssetSelector:
             result = f"{result} map illustration terrain artwork timeline"
         elif _enrich_domain == "educational":
             result = f"{result} diagram infographic labeled illustration"
-        # PATCH 1B: Domain-aware negative prompts
+        # 1B: Domain-aware negative prompts
         _NEGATIVE_PROMPTS = {
             "medical": " -fitness -wellness -lifestyle -gym -coffee -influencer -smiling -happy -office -nature -travel -sunset",
             "religious": " -wellness -travel -lifestyle -gym -coffee -influencer -nature -sunset -beach -ocean -motivational -cinematic",
@@ -2158,7 +2233,7 @@ class AssetSelector:
             source: str,
             media_type: str,
             headers: Optional[Dict] = None,
-            # PATCH B1: optional real asset metadata, threaded through to the
+            # B1: optional real asset metadata, threaded through to the
             # download-timeout classification boundary in AssetCache.download_asset().
             # Untrusted/absent by design — callers pass whatever the candidate
             # dict happens to carry (or nothing) via .get(), never assumed present.
@@ -2167,7 +2242,7 @@ class AssetSelector:
             file_size: Optional[int] = None
     ) -> Optional[Path]:
         """
-        PATCH A2: single bounded outer call — AssetCache.download_asset()
+         single bounded outer call — AssetCache.download_asset()
         owns all retry/backoff/cooldown behavior internally. This wrapper
         only enforces the outer timeout ceiling below.
         On any failure → return None immediately so caller falls back to image.
@@ -2298,14 +2373,37 @@ class AssetSelector:
         return assets
 
     async def _fetch_wikimedia_images(self, query: str, anchor_term: str = None) -> List[Dict]:
+        """Fetch Wikimedia images, relaxing the query when it returns nothing.
+
+        Commons ANDs all terms, so a long keyword query usually returns 0.
+        Each shorter variant is tried only if the previous one came back empty
+        for a non-transient reason (429/503/504/timeouts stop the ladder so we
+        never multiply load on a throttled endpoint).
+        """
+        _protected = getattr(self, "_wikimedia_protected_terms", None) or None
+        for _i, _variant in enumerate(_wikimedia_relaxed_queries(query, anchor_term, _protected)):
+            self._wikimedia_last_status = 200
+            _assets = await self._fetch_wikimedia_images_single(_variant, anchor_term=anchor_term)
+            if _assets:
+                if _i:
+                    logger.info(
+                        "WIKIMEDIA_QUERY_RELAXED step=%d original=%r used=%r results=%d",
+                        _i, query, _variant, len(_assets),
+                    )
+                return _assets
+            if getattr(self, "_wikimedia_last_status", 200) in (429, 503, 504, None):
+                break
+        return []
+
+    async def _fetch_wikimedia_images_single(self, query: str, anchor_term: str = None) -> List[Dict]:
         """Fetch Wikimedia images with retry/backoff on transient failures.
 
-        WIKIMEDIA_ONLY scenes have no cross-provider fallback (by design —
-        see [STATIC_VISUAL_SOURCE_POLICY]), so a bare 429/503/timeout here
-        used to mean an immediate empty result for the whole scene. This
-        retries those specific transient cases (not permanent 4xx like a
-        malformed query) before giving up.
-        """
+     WIKIMEDIA_ONLY scenes have no cross-provider fallback (by design —
+     see [STATIC_VISUAL_SOURCE_POLICY]), so a bare 429/503/timeout here
+     used to mean an immediate empty result for the whole scene. This
+     retries those specific transient cases (not permanent 4xx like a
+     malformed query) before giving up.
+     """
         _max_attempts = 3
         _backoff_base = 1.5  # seconds; doubles each retry, honors Retry-After if present
         _last_status = None
@@ -2325,6 +2423,7 @@ class AssetSelector:
             await asyncio.sleep(_sleep_for)
         if _last_status in (429, 503, 504, None):
             logger.warning("WIKIMEDIA_RETRY_EXHAUSTED query=%r last_status=%s", query, _last_status)
+        self._wikimedia_last_status = _last_status
         return []
 
     async def _fetch_wikimedia_images_once(self, query: str, anchor_term: str = None):
@@ -2446,7 +2545,7 @@ class AssetSelector:
                             _meta = _info.get("extmetadata", {}) or {}
                             _page_title = p.get("title", "")
 
-                            # Patch F: enrich with ImageDescription / Categories
+                            # F: enrich with ImageDescription / Categories
                             # from extmetadata. Falls back to title-only behavior
                             # when Wikimedia metadata is absent, per existing
                             # 'description'/'tags' schema (no parallel schema).
@@ -2472,7 +2571,7 @@ class AssetSelector:
                                 'filename': f"wikimedia_{pid}.jpg",
                                 'width': self._safe_int(_info.get("width"), 0),
                                 'height': self._safe_int(_info.get("height"), 0),
-                                # PATCH B1: iiprop already requests "size" (see
+                                # B1: iiprop already requests "size" (see
                                 # request params above); it was fetched but
                                 # discarded. Surfaced here as file_size so the
                                 # download-timeout classification boundary has
@@ -2676,7 +2775,7 @@ class AssetSelector:
                             'width': self._safe_int(_info.get("width"), 0),
                             'height': self._safe_int(_info.get("height"), 0),
                             'duration': self._safe_int(_info.get("duration"), 0),
-                            # PATCH B1: iiprop already requests "size" (see
+                            # B1: iiprop already requests "size" (see
                             # request params above); it was fetched but
                             # discarded. Surfaced here as file_size so the
                             # download-timeout classification boundary has
@@ -2736,7 +2835,7 @@ class AssetSelector:
                         _rate, self._PIXABAY_VIDEO_COOLDOWN_SECS,
                     )
                 elif self._pixabay_video_probe_pending:
-                    # Checkpoint 6 / Defect 1 fix: a probe is already in
+                    # Checkpoint 6 / Defect 1: a probe is already in
                     # flight from a concurrent _fetch_all_videos() call on
                     # this same AssetSelector (intelligent_orchestrator.py
                     # runs several of these concurrently under
@@ -2769,7 +2868,7 @@ class AssetSelector:
         try:
             results = await asyncio.gather(*[t[1] for t in tasks_meta], return_exceptions=True)
         except asyncio.CancelledError:
-            # Checkpoint 6 / Defect 2 fix: get_best_asset() wraps this call
+            # Checkpoint 6 / Defect 2: get_best_asset() wraps this call.
             # in asyncio.wait_for(...). If that timeout fires while a
             # Pixabay probe is in flight, the Task running this coroutine is
             # cancelled at this await — before the settlement loop below
@@ -2831,7 +2930,7 @@ class AssetSelector:
     async def _fetch_pexels_images(self, query: str) -> List[Dict]:
         key = self.api_keys.get('pexels')
         if not key: return []
-        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # PATCH
+        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  #
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -2859,7 +2958,7 @@ class AssetSelector:
     async def _fetch_pexels_videos(self, query: str) -> List[Dict]:
         key = self.api_keys.get('pexels')
         if not key: return []
-        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # PATCH
+        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  #
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -2898,7 +2997,7 @@ class AssetSelector:
                                     'source': 'pexels',
                                     'type': 'video',
                                     'url': video_url,
-                                    # FIX (query-echo contamination): do not use the search
+                                    # (query-echo contamination): do not use the search
                                     # query as title/tags. The query describes what we asked
                                     # for, not what this specific clip actually shows, and
                                     # validation_layer treats these fields as evidence of the
@@ -2913,7 +3012,7 @@ class AssetSelector:
                                     'height': video.get('height', 0),
                                     'duration': video.get('duration', 0),
                                 })
-                        return assets  # FIX: outside the for-loop — collects all videos
+                        return assets  # outside the for-loop — collects all videos
         except (aiohttp.ClientConnectorError, aiohttp.ClientConnectionError, ConnectionError) as e:
             self._log_provider_connection_issue('pexels', e)
         except Exception as e:
@@ -2935,7 +3034,7 @@ class AssetSelector:
     async def _fetch_pixabay_images(self, query: str) -> List[Dict]:
         key = self.api_keys.get('pixabay')
         if not key: return []
-        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # PATCH
+        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  #
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -3010,7 +3109,7 @@ class AssetSelector:
                                         chosen_size = v.get('size', 0)
                                         break
                             if video_url:
-                                # FIX (invalid_dimensions false-positive): Pixabay's video API
+                                # (invalid_dimensions false-positive): Pixabay's video API
                                 # has no top-level hit['width']/hit['height'] -- those keys only
                                 # exist on the image API. For videos, dimensions live per quality
                                 # variant under hit['videos'][quality]. hit.get('width', 0) was
@@ -3062,7 +3161,7 @@ class AssetSelector:
     async def _fetch_unsplash_images(self, query: str) -> List[Dict]:
         key = self.api_keys.get('unsplash')
         if not key: return []
-        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  # PATCH
+        timeout_obj = aiohttp.ClientTimeout(total=5, connect=3)  #
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -3247,13 +3346,13 @@ class AssetSelector:
             return -10
         return score
 
-    # PATCH 2: language-aware secondary ranking preference for medical
+    # 2: language-aware secondary ranking preference for medical
     # images. Conservative, dependency-free classification used ONLY as a
     # small tie-break nudge in _score_asset — never as a filter. No provider
     # currently returns a reliable per-asset language field (Wikimedia
     # extmetadata's ImageDescription can be multi-lingual with no simple
     # top-level code; OpenI/NLM has none), so this falls back to the local
-    # heuristic branch called for in PATCH 2's spec.
+    # heuristic branch described by the retrieval specification.
     _NON_LATIN_SCRIPT_PATTERN = re.compile(
         r'[\u0600-\u06FF\u0750-\u077F'   # Arabic
         r'\u4E00-\u9FFF\u3400-\u4DBF'    # CJK ideographs
@@ -3320,7 +3419,7 @@ class AssetSelector:
             asset: Dict,
             scene_data: Dict,
             preferred_gender: str = "neutral",
-            recent_tags: list = None,  # PATCH P7: snapshot parameter
+            recent_tags: list = None,  # P7: snapshot parameter
     ) -> float:
         """
         Score an asset and return a normalised 0.0–1.0 value.
@@ -3432,7 +3531,7 @@ class AssetSelector:
                 raw += 1.2
                 logger.debug(" Medical/science image boost (+1.2) | domain=%s", _domain_hint)
             else:
-                # PATCH 6: exempt educational diagram images from base demotion.
+                # 6: exempt educational diagram images from base demotion.
                 # Diagrams have white backgrounds and labels by design — that is
                 # their purpose, not a quality deficiency.
                 _ANTI_CINEMATIC_OK_TERMS = {"diagram", "illustration", "chart", "labeled", "infographic", "anatomy"}
@@ -3542,7 +3641,7 @@ class AssetSelector:
             )
             _PRECISION_SOURCES = ("wikimedia", "openi")
 
-            # REPLACE 2 — asset_selector.py
+            # 2 — asset_selector.py
             if STRICT_TEXT_FALLBACK and is_generic_stock_asset(asset):
                 asset["_generic_stock"] = True
                 logger.debug("Generic medical stock hard-rejected (text fallback preferred) | src=%s", _asset_src)
@@ -3584,7 +3683,7 @@ class AssetSelector:
             gender_mult = self.gender_detector.score_gender_match(asset, preferred_gender)
             raw *= gender_mult
 
-        # ── 4. Recency diversity penalty (PATCH P7: use snapshot) ────────────
+        # 4. Recency diversity penalty using the current snapshot.
         raw -= self._diversity_penalty(asset, recent_tags)
 
         # ── 5. Anti-repetition penalty ───────────────────────────────────────
@@ -3652,7 +3751,7 @@ class AssetSelector:
                 logger.debug(" Quality safety: ocean off-topic penalty ×0.15")
 
         # ── 11. Phase 2A metadata adjustments ────────────────────────────────
-        # PATCH 3: Media-intent modality bonus
+        # Media-intent modality bonus.
         _scene_intent = scene_data.get("_media_intent", "balanced")
         _asset_src_p3 = asset.get("source", "")
         _DIAGRAM_SOURCES = {"wikimedia", "openverse", "openi"}
@@ -3728,13 +3827,13 @@ class AssetSelector:
             logger.debug(" Phase2A visual-bias image suppression -0.05")
 
         # ── 15. Language secondary preference (medical images only) ─────────
-        # PATCH 2: language is ONLY a small tie-break nudge, never a filter.
+        # Language is only a small tie-break nudge, never a filter.
         # Gated to medical scenes + image assets per spec ("non-medical scene
         # → language does not distort selection"). Magnitude (0.008) is kept
         # well below the smallest realistic semantic-score gap (a single
         # keyword-overlap difference in _semantic_relevance_score is already
         # ~0.07 normalised) so a stronger non-English match always still
-        # outranks a weaker English one — see PATCH 2 edge cases.
+        # outranks a weaker English one in the edge-case handling.
         if _scene_is_medical and asset_type == "image":
             _lang_text = f"{asset.get('title', '')} {asset.get('description', '')} {asset.get('tags', '')}"
             _asset_lang = self._detect_asset_language(_lang_text)
@@ -3784,7 +3883,7 @@ class AssetSelector:
             or scene_data.get("video_provider_domain")
         )
         if _video_provider_domain not in {"medical", "science", "general"}:
-            # PATCH: this used to call self._is_medical_topic(), which is not
+            # this used to call self._is_medical_topic(), which is not
             # defined on AssetSelector and raised AttributeError on every call.
             # AssetSelector has no classifier of its own by design — the
             # orchestrator is the single source of truth and already writes
@@ -3858,7 +3957,7 @@ class AssetSelector:
         video_assets = await _timed_videos(query, modality, _domain)
         video_assets = [v for v in video_assets if v.get("duration", 0) >= 2]
 
-        # ── PATCH BUG-1: Hard-reject portrait/near-square video assets ────────
+        # Hard-reject portrait and near-square video assets.
         # Check metadata dimensions first (fast, no file I/O); fallback to file inspection.
         def _is_portrait_meta(a: dict) -> bool:
             _w = a.get("width") or a.get("w") or 0
@@ -3912,7 +4011,7 @@ class AssetSelector:
 
         preferred_gender = self.gender_detector.get_preferred_gender(scene_data, topic)
 
-        # PATCH P7: snapshot recent_tags for stable scoring
+        # P7: snapshot recent_tags for stable scoring
         _recent_tags_snapshot = list(self._recent_tags)
 
         # Score everything so we can compare across types
@@ -3924,7 +4023,7 @@ class AssetSelector:
         top_video_score = max((v['score'] for v in video_assets), default=0.0)
         top_image_score = max((i['score'] for i in image_assets), default=0.0)
 
-        # ── IMAGE SUPPRESSION RULE (PATCHED) ────────────────────────────────
+        # IMAGE SUPPRESSION RULE.
         # Images are allowed when:
         #   (a) No videos exist, OR
         #   (b) Scene type or domain explicitly prefers images, OR
@@ -3939,7 +4038,7 @@ class AssetSelector:
                 or scene_type in PREFER_IMAGE_SCENE_TYPES
                 or _domain_prefers_image
                 or top_image_score > top_video_score
-                or _soft_image_insert  # PATCH 5: soft threshold for anatomy/educational
+                or _soft_image_insert  # Soft threshold for anatomy/educational content.
         )
 
         # Detect if this is a medical domain (requires precision, not forced video)
@@ -4030,7 +4129,7 @@ class AssetSelector:
             return None
 
         # ── Sort by score ─────────────────────────────────────────────────────
-            # REPLACE 3 — asset_selector.py
+            # 3 — asset_selector.py
         assets.sort(key=lambda x: x.get('score', 0), reverse=True)
 
         if STRICT_TEXT_FALLBACK:
@@ -4044,7 +4143,7 @@ class AssetSelector:
                 return None
 
         # ── Quality filter (0.0–1.0 scale) ────────────────────────────────────
-                # REPLACE 4 — asset_selector.py
+                # 4 — asset_selector.py
         filtered = [a for a in assets if a.get("score", 0) >= 0.15]
         if not filtered and STRICT_TEXT_FALLBACK:
             logger.info("All assets below quality floor - text fallback preferred over best-available stock")
@@ -4053,7 +4152,7 @@ class AssetSelector:
             logger.info(" All assets below quality threshold — using best available")
             filtered = assets  # never return empty-handed
 
-        # CHANGE 1 FIX: Removed the unconditional video-first reorder that
+        # Removed the unconditional video-first reorder that
         # previously ran here. It contradicted the score ordering already
         # established by `assets.sort()` above: `_score_asset()` already
         # applies a bounded preferred_media scoring bonus/demotion (see the
@@ -4133,7 +4232,7 @@ class AssetSelector:
             source=chosen['source'],
             media_type=media_type,
             headers=headers,
-            # PATCH B1: real asset metadata, when the candidate carries it.
+            # B1: real asset metadata, when the candidate carries it.
             width=chosen.get('width'),
             height=chosen.get('height'),
             file_size=chosen.get('file_size'),

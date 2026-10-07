@@ -24,7 +24,7 @@ from typing import Dict, List, Optional, Tuple
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 1 — EXTENDED DOMAIN SEMANTIC PROFILES
+# 1 — EXTENDED DOMAIN SEMANTIC PROFILES
 # Inject into thumbnail_query_builder.py alongside _DOMAIN_PROFILES.
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -598,7 +598,7 @@ _DOMAIN_ALIAS: Dict[str, str] = {
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 2 — SUBDOMAIN DETECTION
+# 2 — SUBDOMAIN DETECTION
 # Add this function to thumbnail_query_builder.py
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -644,7 +644,7 @@ def detect_subdomain(corpus: str, domain: str, known_subdomain: Optional[str] = 
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 3 — DOMAIN-SPECIFIC VISUAL QUERY GENERATION
+# 3 — DOMAIN-SPECIFIC VISUAL QUERY GENERATION
 # Replaces generic query generation with topic-aware semantic queries.
 # Add this function to thumbnail_query_builder.py
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -762,7 +762,7 @@ def _deduplicate_queries_patch(queries: List[str]) -> List[str]:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 4 — SEMANTIC SCORING ENGINE
+# 4 — SEMANTIC SCORING ENGINE
 # Inject into ThumbnailScorer and ImagePipeline._compute_score()
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -861,7 +861,7 @@ class SemanticScorer:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 5 — ADAPTIVE WEIGHT BLENDING
+# 5 — ADAPTIVE WEIGHT BLENDING
 # Drop-in replacement for ImagePipeline._compute_score()
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -891,7 +891,7 @@ def compute_score_semantic(
 
     # ── Base CTR score (preserve existing logic) ──────────────────────────────
 
-    # FIX: Raise baseline from 5.0 → 6.5 so good medical images cross threshold
+    # Raise baseline from 5.0 → 6.5 so good medical images cross threshold
     ctr_score = 6.5  # was 5.0
     def _to_str(val) -> str:
         if isinstance(val, str):   return val
@@ -903,7 +903,7 @@ def compute_score_semantic(
         ctr_score += 2.0
         # Bonus for medical keywords in description — only when they match the topic
     medical_terms = ["diabetes", "stroke", "blood", "sugar", "glucose", "insulin", "cancer", "heart", "kidney", "brain"]
-    # ── PATCH: only award medical hit bonus when the term is in the topic too ──
+    # Award the medical-hit bonus only when the term is also in the topic.
     # Prevents glucose meter scoring high for "Dopamine Detox" or "Stoic Wisdom"
     topic_lower = topic.lower()
     medical_hits = sum(
@@ -911,7 +911,7 @@ def compute_score_semantic(
         if term in text and term in topic_lower
     )
     ctr_score += min(medical_hits * 0.75, 2.0)
-    # ── END PATCH ──
+
 
     # Face composition (domain-weighted)
     face_data = {
@@ -945,7 +945,7 @@ def compute_score_semantic(
     # ── Semantic score ────────────────────────────────────────────────────────
     sem_score = _semantic_scorer_instance.score(image, topic, domain, subdomain)
 
-    # ── PATCH: Subdomain mismatch penalty ─────────────────────────────────────
+    # Subdomain mismatch penalty.
     # If a subdomain is detected, penalise images that match a DIFFERENT
     # health subdomain's exclusive visual anchors (prevents glucose meter
     # appearing for stroke/kidney/hypertension topics).
@@ -979,7 +979,7 @@ def compute_score_semantic(
             if any(kw in img_text for kw in exclusive_kws):
                 subdomain_mismatch_penalty = 2.5
                 break
-    # ── END PATCH ─────────────────────────────────────────────────────────────
+    # Semantic subdomain mismatch handling complete.
 
     # ── Weighted blend ────────────────────────────────────────────────────────
     final = (ctr_score * ctr_weight) + (sem_score * sem_weight) - subdomain_mismatch_penalty
@@ -987,7 +987,7 @@ def compute_score_semantic(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 6 — DOMAIN-AWARE CAPTION TEMPLATES
+# 6 — DOMAIN-AWARE CAPTION TEMPLATES
 # Inject into thumbnail_caption_generator.py _generate_candidates()
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1132,7 +1132,7 @@ def get_domain_captions(
         if subdomain:
             sub_label = re.sub(r"[_]", " ", subdomain).upper()
             caption = caption.replace("{subdomain}", sub_label)
-        # Replace any unfilled placeholders with noun as fallback
+        # any unfilled placeholders with noun as fallback
         caption = re.sub(r"\{[^}]+\}", noun, caption)
         filled.append(caption)
 
@@ -1235,7 +1235,7 @@ _EXTENDED_VISUAL_METAPHOR_MAP: Dict[str, List[str]] = {
 }
 
 
-# PATCH 8 — GENERIC VISUAL SUPPRESSION FILTER
+# 8 — GENERIC VISUAL SUPPRESSION FILTER
 
 _GENERIC_SUPPRESSION_PATTERNS = {
     # Non-specific faces
@@ -1293,7 +1293,7 @@ def suppress_generic_visuals(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 9 — ORCHESTRATED INTEGRATION WRAPPER   ════════════════════════════════
+# 9 — ORCHESTRATED INTEGRATION WRAPPER   ════════════════════════════════
 
 def patch_build_queries_additions(
     domain: str,
@@ -1422,8 +1422,8 @@ def patch_generate_candidates_domain_captions(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PATCH 12 — SELF-REGENERATION DOMAIN EXPANSION
-# Patch _regenerate_improved() in thumbnail_caption_generator.py
+# 12 — SELF-REGENERATION DOMAIN EXPANSION
+# _regenerate_improved() in thumbnail_caption_generator.py
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def patch_regenerate_improved_domain(

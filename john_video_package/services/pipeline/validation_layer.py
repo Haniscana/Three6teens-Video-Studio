@@ -471,7 +471,7 @@ class ValidationLayer:
                 logger.debug("VIDEO rejected [lifestyle] title='%s'", asset.get("title", "")[:50])
                 return False, "lifestyle"
 
-            # PATCH: narrow the confirmed video fast-pass asymmetry. Previously
+            # narrow the confirmed video fast-pass asymmetry. Previously
             # a medical video only had to clear the lifestyle filter, while
             # images had to additionally clear a positive relevance check
             # (medical-context override / clinical keyword / anatomical
@@ -499,7 +499,7 @@ class ValidationLayer:
                     )
                     return True, ""
 
-                #  ROOT-CAUSE FIX (bypass #3): _anatomical_check() matches
+                # Bypass #3: _anatomical_check() matches
                 # organs/conditions from ANY system, so it can never be used
                 # as a positive-relevance signal once a specific system has
                 # been resolved — it would let e.g. "liver anatomy" pass an
@@ -538,7 +538,7 @@ class ValidationLayer:
             "surgery", "procedure", "therapy", "examination", "care",
             "diagnostic", "stethoscope", "ward", "emergency", "operating",
         }
-        #  ROOT-CAUSE FIX (bypass #1): this override must not apply to a
+        # Bypass #1: this override must not apply to a
         # strict diagram scene once a specific system has been resolved —
         # otherwise ANY asset mentioning generic medical wording (e.g.
         # "doctor", "hospital") satisfies a resolved-system diagram scene
@@ -646,7 +646,7 @@ class ValidationLayer:
     ) -> bool:
         """
         Check if asset system matches intent system or is compatible.
-         FIX: Added clinical/general override for medical B-roll.
+          Added clinical/general override for medical B-roll.
 
          ROOT-CAUSE FIX (bypass #2): the clinical/general override below,
         and the "fallback: allow medical context" branch further down, both
@@ -660,7 +660,7 @@ class ValidationLayer:
         that one combination only; every other combination (clinical/general
         modality, or an unresolved/unknown system) keeps the exact prior
         behavior.
-         FIX: Unknown-to-ontology candidates are no longer rejected outright
+          Unknown-to-ontology candidates are no longer rejected outright
         when the scene's own required_terms (already-computed, scene-specific
         evidence — same source _anatomical_check uses) positively match the
         candidate text. This does not touch the explicit-compatible or
@@ -749,7 +749,7 @@ class ValidationLayer:
 
         asset_systems = _detect_asset_systems(text)
 
-        #  UNKNOWN INTENT FIX
+        # UNKNOWN INTENT
         if intent_system == "unknown":
             medical_hits = sum(
                 1 for q in _MEDICAL_QUALIFIERS
@@ -835,7 +835,7 @@ class ValidationLayer:
             if phrase in text or re.search(rf"\b{re.escape(cond)}\b", text):
                 return True
 
-        #  CRITICAL FIX: allow REAL medical visuals
+        # Allow real medical visuals.
         medical_hits = sum(
             1 for q in _MEDICAL_QUALIFIERS
             if re.search(rf"\b{re.escape(q)}\b", text)

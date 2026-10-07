@@ -13,8 +13,8 @@ except ImportError:
     from thumbnail_caption_generator import generate_thumbnail_text
     from thumbnail_scorer import ThumbnailScorer as _TS
 
-# ── PATCH: Semantic scorer import ────────────────────────────────────────
-# ── PATCH: Semantic scorer import ────────────────────────────────────────
+# Semantic scorer import.
+# Semantic scorer import.
 try:
     from .semantic_intelligence_patch import SemanticScorer as _SemScorer
     from .semantic_intelligence_patch import compute_score_semantic as _css
@@ -44,7 +44,7 @@ except ImportError:
         _ImageScoreV2 = None
 # END Phase 1 import
 
-# ── PATCH: Relevance gate thresholds (Issue 2A) ───────────────────────────
+# Relevance gate thresholds (Issue 2A).
 # Higher = stricter relevance required before emotional scoring
 _RELEVANCE_THRESHOLDS = {
     "health":        0.55,
@@ -87,7 +87,7 @@ class ImagePipeline:
                 self._v2 = _ImageScoreV2(scorer=self.scorer)
             except Exception as exc:
                 logger.warning("ImageScoreV2 init failed, using legacy scoring: %s", exc)
-        # ── PATCH: reuse memory + media balance tracker ───────────────────
+        # Reuse memory and media balance tracker.
         self._reuse_cache = _ReuseCache() if _ReuseCache is not None else None
         self._media_tracker = {"video": 0, "image": 0}  # per-run counts
 
@@ -170,7 +170,7 @@ class ImagePipeline:
         _relevant.sort(key=lambda x: x["score"], reverse=True)
         best = _relevant[0]
 
-        # Phase 1 fix: expose the fully v2-scored, gate/reuse-filtered, sorted
+        # Expose the fully v2-scored, gate/reuse-filtered, sorted
         # candidate list so a caller can pick a *properly scored* runner-up
         # (e.g. when an external diversity gate hard-blocks `best`) instead of
         # re-sorting the raw, unfiltered `images` list by a stale pre-scoring
@@ -185,7 +185,7 @@ class ImagePipeline:
         if _v2 is not None:
             print(f"? v2 components: {_v2.summary(best)}")
 
-        # REPLACE 1/2
+        # 1/2
         if best["score"] >= _min_score:
             self._finalize_selection(best, topic, _niche)
             return best
@@ -208,7 +208,7 @@ class ImagePipeline:
             best_face = max(face_candidates, key=lambda x: x["score"])
             _face_weight = (builder_result or {}).get("face_weight", 0.30)
             if best_face["score"] >= _min_score * 0.80:
-                # ── PATCH: topic sanity check on face images ──────────────────
+                # Topic sanity check on face images.
                 _face_text = " ".join([
                     best_face.get("description", ""),
                     best_face.get("title", ""),
@@ -235,7 +235,7 @@ class ImagePipeline:
                     return best_face
                 else:
                     print("  Face image rejected — topic mismatch, falling back to semantic best")
-                    # ── PATCH B3-FIX: return semantic best instead of AI fallback ──
+                    # Return the semantic best result instead of the AI fallback.
                     # best is already the top-scored non-face-filtered candidate
                     if best["score"] >= _min_score * 0.70:
                         self._finalize_selection(best, topic, _niche)
@@ -337,7 +337,7 @@ class ImagePipeline:
         otherwise every image gets penalised relative to an empty video bucket,
         collapsing all scores to ~2.x and forcing unwanted AI fallback.
         """
-        # ── PATCH: guard — no penalty without videos in the pool ─────────
+        # Guard: no penalty when there are no videos in the pool.
         if self._media_tracker["video"] == 0:
             return 0.0
         total = self._media_tracker["video"] + self._media_tracker["image"]

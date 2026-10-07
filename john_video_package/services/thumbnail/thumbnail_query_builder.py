@@ -412,7 +412,7 @@ _VISUAL_METAPHOR_MAP: Dict[str, List[str]] = {
 
 
 }
-# ── PATCH: Extended ontology merge ──────────────────────────────────────
+# Extended ontology merge ──────────────────────────────────────
 try:
     from .semantic_intelligence_patch import merge_visual_metaphor_map as _merge_vmm
 except ImportError:
@@ -870,7 +870,7 @@ def _boost_face_queries(queries: List[str]) -> List[str]:
     no_face = [q for q in queries if q not in face_first]
     return face_first + no_face
 
-# ── PATCH: Domain-adaptive query weighting (Issue 5) ─────────────────────────
+# Domain-adaptive query weighting (Issue 5) ─────────────────────────
 
 _DOMAIN_QUERY_MODIFIERS = {
     "health":        {"prefix": "medical clinical",     "suffix": "patient symptom scene",  "boost_semantic": True},
@@ -1002,7 +1002,7 @@ class ThumbnailQueryBuilder:
                 from .topic_classifier import classify_topic as _classify_topic
             except ImportError:
                 from topic_classifier import classify_topic as _classify_topic
-            # Phase 1 fix: do NOT feed generic clickbait hook templates ("DON'T IGNORE
+            # Do not feed generic clickbait hook templates ("DON'T IGNORE
             # THIS PAIN", "ACT BEFORE TOO LATE"...) into domain classification. They are
             # hash-picked filler text unrelated to the topic and their stock words
             # ("pain", "warning") can spuriously match another domain's keywords -- this
@@ -1011,7 +1011,7 @@ class ThumbnailQueryBuilder:
             _tc = _classify_topic(topic, script or "", [])
             domain = _tc["domain"]
             subdomain = _tc.get("subdomain")
-        # ── END FIX ──────────────────────────────────────────────────────────
+
         # ── 3. Emotion extraction ────────────────────────────────────────────
         emotions = _detect_emotions(corpus)
         # Fallback if no emotions detected
@@ -1070,7 +1070,7 @@ class ThumbnailQueryBuilder:
             + visual_concepts
         )
 
-        # ── PATCH: Semantic query injection ─────────────────────────────────
+# Semantic query injection ─────────────────────────────────
         try:
             from .semantic_intelligence_patch import patch_build_queries_additions as _patch_bqa
         except ImportError:
@@ -1137,13 +1137,14 @@ class ThumbnailQueryBuilder:
             "visual_concepts":   visual_concepts[:6],
             "search_intent":     search_intent,
             "domain":            domain,
-            # ── PATCH: semantic metadata ─────────────────────────────────────────
+# semantic metadata ─────────────────────────────────────────
             "subdomain":         _sem_meta.get("subdomain"),
             "semantic_profile":  _sem_meta.get("semantic_profile", domain),
             "semantic_weight":   _sem_meta.get("semantic_weight", 0.35),
             "face_weight":       _sem_meta.get("face_weight", 0.30),
             "subject_kind":      _vp["kind"],
             "allow_faces":       _vp["kind"] != "object",
+            "subject_core":      _vp.get("core", ""),
         }
 
 

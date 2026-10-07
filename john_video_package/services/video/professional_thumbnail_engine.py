@@ -452,7 +452,7 @@ class HookEngine:
             if len(words) < 3:
                 logger.warning("HookEngine: hook too short, skipped: '%s'", text)
                 continue
-                # REPLACE 1/1
+                # 1/1
             if len(words) > 5:
                 # a sentence cut at word 5 is a fragment ("EVER STOPPED TO CONSIDER WHAT'S"), not a caption
                 logger.warning("HookEngine: hook too long (%d words), skipped: '%s'", len(words), text)
@@ -2426,7 +2426,7 @@ class ProfessionalThumbnailEngine:
                 overlay_strength=0.4,
                 variation_index=1,
                 hook=text,
-                color_hex=None,  #  FIXED
+                color_hex=None,  #
                 seed=seed,
             )
 
@@ -2457,7 +2457,7 @@ class ProfessionalThumbnailEngine:
 
             composed = self._composer._apply_focus_blur(composed, concept)
 
-            #  INTELLIGENT TEXT RENDERING (FIXED)
+            # Intelligent text rendering.
             if concept.emotion in ["fear", "urgency"]:
                 composed = self._composer._render_text_with_stroke(composed, concept)
             else:
@@ -2541,7 +2541,7 @@ class ProfessionalThumbnailEngine:
         # ── STEP 1 — fetch background images ─────────────────────────────────
         images = self._get_background_images(topic, niche)
 
-        #  FIX 5 — Handle 403 / empty image failures with fallback
+        # 5 — Handle 403 / empty image failures with fallback
         if not images:
             print(" No images from API — using fallback local images")
             # Try fallback local images
@@ -2566,7 +2566,7 @@ class ProfessionalThumbnailEngine:
 
         top_hooks = [h[0] for h in ranked_hooks[:3]]
 
-        #  FIX 2 — Filter hooks for relevance
+        # 2 — Filter hooks for relevance
         filtered_hooks = [h for h in top_hooks if self._is_hook_relevant(h, topic)]
 
         if not filtered_hooks:
@@ -2597,7 +2597,7 @@ class ProfessionalThumbnailEngine:
             for hook_text in filtered_hooks:
                 hook_score = self.hook_scorer.score_hook(hook_text)
 
-                #  FIX 3 — Penalize generic hooks
+                # 3 — Penalize generic hooks
                 hook_lower = hook_text.lower()
                 for generic in self.GENERIC_PHRASES:
                     if generic in hook_lower:
@@ -2633,7 +2633,7 @@ class ProfessionalThumbnailEngine:
 
         top_candidates = filtered_candidates
 
-        #  FIX 4 — Handle empty output (betrayal case)
+        # 4 — Handle empty output (betrayal case)
         if not top_candidates:
             print(" No scored candidates — fallback triggered")
             # Create emergency fallback candidate
@@ -2666,7 +2666,7 @@ class ProfessionalThumbnailEngine:
 
         # ── STEP 3 — backward-compatible return ──────────────────────────────
         if not thumbnails:
-            #  FIX 4 — Final fallback: create gradient thumbnail with topic
+            # 4 — Final fallback: create gradient thumbnail with topic
             print(" No thumbnails created — creating emergency gradient thumbnail")
             emergency_text = f"{topic[:25].upper()} NOW"
             emergency_thumb = self._create_emergency_thumbnail(emergency_text)

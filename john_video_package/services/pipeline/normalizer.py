@@ -57,7 +57,7 @@ class AssetNormalizer:
 
         source   = self._detect_source(asset)
         endpoint = asset.get("_endpoint", "image")          # "image" | "video"
-        # FIX: capture raw 'type' before normalizing so video assets aren't
+        # capture raw 'type' before normalizing so video assets aren't
         # silently reclassified when _endpoint is absent (inline fetchers).
         incoming_type = asset.get("type", "")
 
@@ -86,7 +86,7 @@ class AssetNormalizer:
 
         url, thumb_url = self._extract_urls(asset, source, type_field)
 
-        # FIX (dimension-sentinel collapse): a fetcher may set width/height
+        # (dimension-sentinel collapse): a fetcher may set width/height
         # explicitly to None to mean "genuinely unknown -- skip dimension
         # validation" (e.g. asset_selector.py's Pixabay video
         # invalid_dimensions fix, which reads dimensions from the chosen
@@ -191,7 +191,7 @@ class AssetNormalizer:
 
     def _detect_type(self, endpoint: str, duration: float, incoming_type: str = "") -> str:
         """Resolve to 'video' or 'image'.
-        FIX: also checks the raw 'type' field so assets fetched with
+         also checks the raw 'type' field so assets fetched with
         type='video' are never silently downgraded to images.
         """
         if endpoint == "video" or duration > 0.0 or incoming_type == "video":
@@ -445,7 +445,7 @@ class AssetNormalizer:
         """
         Extract video duration in seconds.
         Returns 0.0 for images or when the field is absent/invalid.
-        FIX: also respects the raw 'type' field so a video asset whose
+         also respects the raw 'type' field so a video asset whose
         '_endpoint' was not set (common for inline fetchers) still gets
         its duration extracted correctly instead of being forced to 0.0.
         """
