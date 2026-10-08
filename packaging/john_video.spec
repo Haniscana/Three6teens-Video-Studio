@@ -22,7 +22,7 @@ from PyInstaller.utils.hooks import (
 )
 
 
-ROOT = Path(SPECPATH).resolve().parent.parent
+ROOT = Path(SPECPATH).resolve().parent
 PACKAGE = ROOT / "john_video_package"
 
 MODEL_DIR = PACKAGE / "services" / "thumbnail" / "models"
@@ -55,7 +55,6 @@ datas = [
 
 hiddenimports = [
     # ONNX Runtime
-    *collect_submodules("onnxruntime"),
 
     # MediaPipe
     *collect_submodules("mediapipe"),
