@@ -1,12 +1,13 @@
 # John Video
 
-**John Video** is an intelligent video-creation pipeline for producing educational and professional video content.
+**John Video / Three6Teens Video Studio** is an intelligent video-creation
+pipeline for producing educational and professional video content.
 
-The project combines automated scripting, AI-assisted content generation, media retrieval, visual assessment, voice generation, thumbnail processing, and final video composition into a modular pipeline.
+The project combines automated scripting, AI-assisted content generation,
+media retrieval, visual assessment, voice generation, thumbnail processing,
+and final video composition into a modular pipeline.
 
 ## What It Does
-
-John Video is designed to automate the major stages involved in producing a finished video:
 
 - AI-assisted script generation
 - Intelligent scene planning
@@ -36,133 +37,114 @@ john_video/
 │   │   └── ...
 │   └── ...
 ├── assets/
-│   ├── background_music/
-│   ├── intro_videos/
-│   └── scripting command.txt
 ├── README.md
 ├── .gitignore
 ├── pyproject.toml
 └── requirements.txt
+```
 
-Generated videos, temporary files, databases, credentials, caches, logs, and other runtime state are intentionally kept outside the source repository.
+Generated videos, temporary files, databases, credentials, caches, logs,
+and other runtime state are intentionally kept outside the source repository.
 
-Pipeline
+## Pipeline
 
 The core workflow is built around several stages:
 
-Topic
-  ↓
-Script / Content Generation
-  ↓
-Scene Planning
-  ↓
-Media Retrieval
-  ↓
-Visual Assessment
-  ↓
-Asset Selection
-  ↓
-Voice Generation
-  ↓
-Video Composition
-  ↓
-Thumbnail Generation
-  ↓
-Final Video
+Topic → Script / Content Generation → Scene Planning → Media Retrieval →
+Visual Assessment → Asset Selection → Voice Generation → Video Composition
+→ Thumbnail Generation → Final Video.
 
-The pipeline is modular, allowing individual services to be improved without replacing the entire system.
+The pipeline is modular, allowing individual services to be improved
+without replacing the entire system.
 
-AI Providers
+## AI Providers
 
-The project supports multiple AI providers where configured, including providers used for:
+The project supports multiple AI providers where configured, including
+providers used for script and content generation, reasoning and language
+tasks, visual analysis, thumbnail intelligence, and other pipeline-specific
+operations. Provider availability depends on local configuration and
+available API credentials.
 
-Script and content generation
-Reasoning and language tasks
-Visual analysis
-Thumbnail intelligence
-Other pipeline-specific AI operations
+## Media and Medical Content
 
-Provider availability depends on the local configuration and available API credentials.
+The pipeline can work with multiple media sources depending on scene
+requirements. For medical content, media selection is designed to
+prioritize medically relevant sources and visual evidence rather than
+generic stock footage.
 
-Media Sources
+Medical media selection considers anatomical relevance, disease or
+condition relevance, biological mechanisms, clinical context,
+scene-specific terminology, and visual-semantic relevance.
 
-The pipeline can work with multiple media sources depending on the scene requirements.
-
-For medical content, media selection is designed to prioritize medically relevant sources and visual evidence rather than simply selecting generic stock footage.
-
-Medical Content
-
-John Video includes specialized logic for educational medical content.
-
-Medical media selection considers:
-
-Anatomical relevance
-Disease or condition relevance
-Biological mechanisms
-Clinical context
-Scene-specific terminology
-Visual-semantic relevance
-
-The system is designed to prefer specific medical entities and mechanisms over generic or unrelated imagery.
-
-Assets
-
-The repository contains only project assets that are intentionally part of the application.
-
-Current tracked media includes:
-
-assets/
-├── background_music/
-│   ├── Care (2).easy.mp3
-│   ├── Care (4).easy.mp3
-│   └── background_music.mp3
-└── intro_videos/
-    └── 1.mp4
-
-Runtime asset state and downloaded/generated media are excluded from Git.
-
-Configuration and Security
+## Configuration and Security
 
 Credentials and local secrets must not be committed to the repository.
-
 The project .gitignore protects items such as:
 
-.env
-*.key
-*.pem
-client_secrets.json
-tokens/
-youtube_credentials/
-*.pickle
+- `.env`
+- `*.key` and `*.pem`
+- `client_secrets.json`
+- `tokens/`
+- `youtube_credentials/`
+- `*.pickle`
 
-Local runtime state such as databases, caches, logs, generated output, and downloaded assets is also excluded from version control.
+Local runtime state such as databases, caches, logs, generated output,
+and downloaded assets is also excluded from version control.
 
-When the application is packaged, credential management is intended to use an application-local token directory rather than embedding secrets inside the executable.
+When packaged, credential management is intended to use an
+application-local token directory rather than embedding secrets inside
+the executable.
 
-Installation
+## Installation
 
-Create or activate the Python environment and install the project requirements:
+Create or activate the Python environment and install project requirements:
 
+```powershell
 pip install -r requirements.txt
+```
 
-The project also contains a pyproject.toml for Python project configuration.
+The project also contains a `pyproject.toml` for Python project configuration.
 
-Development
+## Development
 
 Compile-check the Python package without running the production pipeline:
 
+```powershell
 python -m compileall -q john_video_package
+```
 
 A successful command produces no errors.
 
-Project Status
+## Project Status
 
-John Video is under active development.
+John Video is under active development and is being consolidated toward
+a user-facing application architecture and packaged Windows distribution.
 
-The project is currently being consolidated toward a clean application architecture, with the long-term goal of providing a user-facing interface and distributing the application as a packaged executable.
+## License
 
-The repository intentionally excludes development-only test applications, runtime databases, generated output, local caches, credentials, and other machine-specific state.
+This repository is **source-available under the Three6teens Proprietary
+Source-Available License**. It is not licensed under MIT, Apache-2.0,
+GPL, or another OSI-approved open-source license.
 
-License
+The no-fee permissions include individual personal use, an individual's
+own creator activity (including monetized personal creator channels),
+and churches or ministries of any size using the software for their own
+ministry activities. A suggested USD $10 contribution is entirely
+voluntary and is not a condition of access or use.
 
-No public license has been assigned to this repository at this time.
+Commercial or other organizational use requires a separate written
+commercial license. Redistribution, resale, white-labeling, bundling,
+hosting for third parties, and distribution of modified versions require
+separate written permission.
+
+See:
+
+- [LICENSE](LICENSE)
+- [Commercial License](COMMERCIAL_LICENSE.md)
+- [Distribution Permission](DISTRIBUTION_LICENSE.md)
+
+Third-party components remain subject to their own licenses and notices.
+The proprietary license does not override or restrict rights granted by
+those third-party licenses. A complete third-party notice inventory should
+be reviewed against the exact dependencies and binaries included in each
+release.
