@@ -15,7 +15,9 @@ The Windows PyInstaller specification includes:
 - `runtime/ffmpeg.exe`
 - `runtime/ffprobe.exe`
 
-The files are tracked using Git LFS. The repository currently contains LFS pointers for these files, not their executable contents. The build specification copies them into the packaged application under `runtime`.
+The files are tracked using Git LFS. The repository contains LFS pointers rather than the executable contents. The build specification copies them into the packaged application under `runtime`.
+
+**Previously verified in the project build review (29–30 October 2026):** both executables were present in the runtime package and launched successfully. Both reported version `N-127233-g452820cba6-20261007` (build date `2026-10-07`). The recorded file sizes were 138,241,536 bytes for `ffmpeg.exe` and 138,030,080 bytes for `ffprobe.exe`. These checks establish the tested binaries' presence, execution, and reported version; they do not, by themselves, establish the binary distributor, source archive, build configuration, or licence obligations.
 
 **Upstream project:** https://ffmpeg.org/  
 **Official legal guidance:** https://ffmpeg.org/legal.html  
@@ -23,9 +25,9 @@ The files are tracked using Git LFS. The repository currently contains LFS point
 
 FFmpeg is generally available under LGPL 2.1-or-later, but some optional components are GPL-licensed. The applicable obligations depend on the exact binary build configuration and linked libraries.
 
-**Not yet verified for this project:** binary provider, release/version, build configuration, enabled GPL/nonfree components, linked libraries, corresponding source availability, and the notices/source or relinking materials required for the distributed build. Do not assume these executables are LGPL-only based solely on their filenames.
+**Still unresolved for licensing purposes:** the original binary provider/download URL, exact source archive or build recipe, build configuration (`-buildconf`), enabled GPL/nonfree components, linked libraries, corresponding source availability, and the notices/source or relinking materials required for the distributed build. The version string alone does not establish whether this is an LGPL-only or GPL-enabled build. Do not assume LGPL-only status.
 
-Before distributing a Windows build, record the output of `ffmpeg -version` and `ffmpeg -buildconf`, identify the exact binary source, inspect the companion libraries included in the package, and satisfy the obligations for that exact build. Preserve the corresponding FFmpeg licence and notices with the release.
+The earlier execution/version checks should not be repeated solely for this inventory update. The remaining task is to establish provenance and inspect the licensing characteristics of the exact build that was tested and packaged. Preserve the corresponding FFmpeg licence and notices with the release.
 
 ## 2. On-demand machine-learning and vision assets
 
@@ -84,8 +86,8 @@ The project maintainer has confirmed that the three background-music tracks and 
 
 Before publishing a packaged release:
 
-- [ ] Identify the exact FFmpeg and FFprobe binaries and their source.
-- [ ] Record FFmpeg version and build configuration; determine LGPL/GPL status.
+- [x] Confirm FFmpeg and FFprobe were present in the runtime package, launched successfully, and reported version `N-127233-g452820cba6-20261007` in the October 2026 build review.
+- [ ] Identify the exact FFmpeg and FFprobe binary provider/source and record the build configuration; determine LGPL/GPL status.
 - [ ] Inspect all FFmpeg-related DLLs and other bundled native libraries.
 - [ ] Include applicable FFmpeg licence texts, notices, source/relinking materials, and other compliance materials.
 - [ ] Record exact model asset revisions, licences, and integrity hashes.
