@@ -1,124 +1,116 @@
-# John Video
+# Three6Teens Video Studio
 
-**John Video / Three6Teens Video Studio** is an intelligent video-creation
-pipeline for producing educational and professional video content.
+**Three6Teens Video Studio (John Video)** is a Python-based video creation
+pipeline for producing educational, medical, ministry, and other professional
+video content.
 
-The project combines automated scripting, AI-assisted content generation,
-media retrieval, visual assessment, voice generation, thumbnail processing,
-and final video composition into a modular pipeline.
+It combines AI-assisted scripting, scene planning, media retrieval, visual
+assessment, voice generation, thumbnail processing, and video composition
+in a modular workflow.
 
-## What It Does
+## Capabilities
 
-- AI-assisted script generation
-- Intelligent scene planning
-- Educational and professional content workflows
-- Automated media retrieval
-- Visual relevance and quality assessment
+- AI-assisted script and content generation
+- Scene planning and media selection
+- Automated media retrieval and visual relevance assessment
 - Medical-content-aware media selection
 - Text-to-speech voice generation
 - Background music and intro-video support
 - Thumbnail generation and assessment
 - Automated video composition
-- Multi-provider AI integration
-- Configurable account and credential management
+- Integration with multiple AI and media providers
+- Local account and credential management
 
-## Architecture
+Provider availability depends on the services configured by the user and
+the credentials available in the local environment.
 
-The project is organized as a Python package:
+## Processing workflow
+
+Topic → Script and Content → Scene Planning → Media Retrieval →
+Visual Assessment → Asset Selection → Voice Generation →
+Video Composition → Thumbnail Generation → Final Video.
+
+The pipeline is modular; individual services can be maintained without
+replacing the entire application.
+
+## Repository layout
+
+The main Python package is located at `john_video_package/`.
 
 ```text
-john_video/
-├── john_video_package/
-│   ├── config/
-│   ├── services/
-│   │   ├── content/
-│   │   ├── pipeline/
-│   │   ├── thumbnail/
-│   │   └── ...
-│   └── ...
-├── assets/
-├── README.md
-├── .gitignore
-├── pyproject.toml
-└── requirements.txt
+john_video_package/
+├── cli/
+├── config/
+├── gui/
+├── services/
+│   ├── content/
+│   ├── pipeline/
+│   └── thumbnail/
+└── ...
+assets/
+README.md
+pyproject.toml
+requirements.txt
 ```
 
 Generated videos, temporary files, databases, credentials, caches, logs,
-and other runtime state are intentionally kept outside the source repository.
-
-## Pipeline
-
-The core workflow is built around several stages:
-
-Topic → Script / Content Generation → Scene Planning → Media Retrieval →
-Visual Assessment → Asset Selection → Voice Generation → Video Composition
-→ Thumbnail Generation → Final Video.
-
-The pipeline is modular, allowing individual services to be improved
-without replacing the entire system.
-
-## AI Providers
-
-The project supports multiple AI providers where configured, including
-providers used for script and content generation, reasoning and language
-tasks, visual analysis, thumbnail intelligence, and other pipeline-specific
-operations. Provider availability depends on local configuration and
-available API credentials.
-
-## Media and Medical Content
-
-The pipeline can work with multiple media sources depending on scene
-requirements. For medical content, media selection is designed to
-prioritize medically relevant sources and visual evidence rather than
-generic stock footage.
-
-Medical media selection considers anatomical relevance, disease or
-condition relevance, biological mechanisms, clinical context,
-scene-specific terminology, and visual-semantic relevance.
-
-## Configuration and Security
-
-Credentials and local secrets must not be committed to the repository.
-The project .gitignore protects items such as:
-
-- `.env`
-- `*.key` and `*.pem`
-- `client_secrets.json`
-- `tokens/`
-- `youtube_credentials/`
-- `*.pickle`
-
-Local runtime state such as databases, caches, logs, generated output,
-and downloaded assets is also excluded from version control.
-
-When packaged, credential management is intended to use an
-application-local token directory rather than embedding secrets inside
-the executable.
+and downloaded runtime assets are intended to remain outside the source
+repository.
 
 ## Installation
 
-Create or activate the Python environment and install project requirements:
+Use Python in a dedicated virtual environment. Install the declared
+dependencies from the repository root:
 
-```powershell
-pip install -r requirements.txt
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-The project also contains a `pyproject.toml` for Python project configuration.
+The project also provides setuptools project metadata and a command-line
+entry point through `pyproject.toml`. To install the package and its
+development tools in editable mode:
 
-## Development
+```bash
+python -m pip install -e ".[dev]"
+```
 
-Compile-check the Python package without running the production pipeline:
+Some integrations require external API credentials, OAuth configuration,
+or separately installed system software. Configure those locally; do not
+commit credential files or secret values.
 
-```powershell
+## Configuration and security
+
+Keep credentials and local secrets out of version control. The repository's
+ignore rules cover common sensitive files and runtime data, including:
+
+- `.env` files
+- private keys and certificates
+- Google/YouTube client-secret files and token directories
+- credential pickle files
+- generated output, caches, logs, and downloaded assets
+
+The application is designed to keep user credentials and runtime state in
+local application-data locations rather than embedding secrets in source
+code. Review local configuration and OAuth setup before using external
+providers.
+
+## Development check
+
+To compile-check the Python package:
+
+```bash
 python -m compileall -q john_video_package
 ```
 
-A successful command produces no errors.
+A successful run completes without compilation errors. This check does not
+replace functional testing or validation of external provider integrations.
 
-## Project Status
+## Release status
 
-John Video is under active development and is being consolidated toward
-a user-facing application architecture and packaged Windows distribution.
+This repository represents the completed source release of this version
+of Three6Teens Video Studio. Future maintenance or releases may update
+dependencies, integrations, and supported deployment methods.
 
 ## License
 
@@ -127,24 +119,24 @@ Source-Available License**. It is not licensed under MIT, Apache-2.0,
 GPL, or another OSI-approved open-source license.
 
 The no-fee permissions include individual personal use, an individual's
-own creator activity (including monetized personal creator channels),
-and churches or ministries of any size using the software for their own
-ministry activities. A suggested USD $10 contribution is entirely
-voluntary and is not a condition of access or use.
+own creator activity (including monetized personal creator channels), and
+churches or ministries of any size using the software for their own ministry
+activities. A suggested USD $10 contribution is voluntary and is not a
+condition of access or use.
 
 Commercial or other organizational use requires a separate written
 commercial license. Redistribution, resale, white-labeling, bundling,
 hosting for third parties, and distribution of modified versions require
 separate written permission.
 
-See:
+Read the full terms before using or distributing the software:
 
-- [LICENSE](LICENSE)
+- [Proprietary License](LICENSE)
 - [Commercial License](COMMERCIAL_LICENSE.md)
 - [Distribution Permission](DISTRIBUTION_LICENSE.md)
 
-Third-party components remain subject to their own licenses and notices.
-The proprietary license does not override or restrict rights granted by
-those third-party licenses. A complete third-party notice inventory should
-be reviewed against the exact dependencies and binaries included in each
-release.
+Third-party packages, models, media, fonts, and tools remain subject to
+their respective licenses and notices. Those terms are not replaced by
+the project's proprietary license. A complete third-party notice inventory
+must be checked against the exact dependencies and binaries included in
+each packaged release.
