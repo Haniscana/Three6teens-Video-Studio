@@ -17,17 +17,37 @@ The Windows PyInstaller specification includes:
 
 The files are tracked using Git LFS. The repository contains LFS pointers rather than the executable contents. The build specification copies them into the packaged application under `runtime`.
 
-**Previously verified in the project build review (29–30 October 2026):** both executables were present in the runtime package and launched successfully. Both reported version `N-127233-g452820cba6-20261007` (build date `2026-10-07`). The recorded file sizes were 138,241,536 bytes for `ffmpeg.exe` and 138,030,080 bytes for `ffprobe.exe`. These checks establish the tested binaries' presence, execution, and reported version; they do not, by themselves, establish the binary distributor, source archive, build configuration, or licence obligations.
+**Previously verified in the project build review (29–30 October 2026):** both executables were present in the runtime package and launched successfully. Both reported version `N-127233-g452820cba6-20261007` (build date `2026-10-07`). The recorded file sizes were 138,241,536 bytes for `ffmpeg.exe` and 138,030,080 bytes for `ffprobe.exe`.
+
+**Additional binary inspection (23 December 2026):** the actual Windows PE executables were retrieved from Git LFS and inspected on Linux. Their SHA-256 hashes match the LFS object IDs recorded by Git:
+- `ffmpeg.exe`: `650d2f1e367239b41f5c597da641ea80edcd54e2a0712322ee30cb09ab86e751`
+- `ffprobe.exe`: `d271fb28e847e976ba62cb3b614b073b8d7cecc0bbf698ab22abd8419daa979e`
+
+The embedded build-configuration strings in both binaries report the same configuration and version:
+- Version: `N-127233-g452820cba6-20261007`
+- `--enable-version3`
+- No `--enable-gpl` flag appears in the embedded configuration.
+- No `--enable-nonfree` flag appears in the embedded configuration.
+- `--disable-libx264` and `--disable-libx265` appear.
+- `--enable-libopenh264` appears.
+- The embedded component licence strings identify libavcodec, libavformat, libavfilter, and libavdevice as LGPL version 3 or later.
+
+These findings are consistent with an FFmpeg build using LGPL v3-or-later rather than enabling FFmpeg's GPL components. They are extracted from embedded binary strings, not yet confirmed by executing `-buildconf` and `-L` on the Windows binaries. The build flags also do not establish the licence or provenance of every external library included in the build.
+
+The configuration contains `--pkg-config-flags=--static`; this alone does **not** prove that the FFmpeg executable is fully statically linked. The actual link mode and the presence of external DLLs must be established from the packaged runtime.
 
 **Upstream project:** https://ffmpeg.org/  
 **Official legal guidance:** https://ffmpeg.org/legal.html  
-**Official source repository:** https://git.ffmpeg.org/ffmpeg.git
+**Official source repository:** https://git.ffmpeg.org/ffmpeg.git  
+**FFmpeg licence details:** https://github.com/FFmpeg/FFmpeg/blob/master/LICENSE.md
 
-FFmpeg is generally available under LGPL 2.1-or-later, but some optional components are GPL-licensed. The applicable obligations depend on the exact binary build configuration and linked libraries.
+FFmpeg documents LGPL v2.1-or-later as its default licence, with `--enable-version3` selecting LGPL v3-or-later when GPL components are not enabled. FFmpeg's official compliance guidance calls for corresponding source code, build/configuration information, and appropriate linking/relinking arrangements. The exact obligations depend on the binary and its linked libraries.
 
-**Still unresolved for licensing purposes:** the original binary provider/download URL, exact source archive or build recipe, build configuration (`-buildconf`), enabled GPL/nonfree components, linked libraries, corresponding source availability, and the notices/source or relinking materials required for the distributed build. The version string alone does not establish whether this is an LGPL-only or GPL-enabled build. Do not assume LGPL-only status.
+**OpenH264:** the build enables `libopenh264`. The upstream OpenH264 project publishes BSD-licensed source. Cisco's separately provided OpenH264 binary has additional patent-portfolio licensing terms; do not assume those Cisco binary terms apply to this FFmpeg build without establishing which OpenH264 library binary was linked. The OpenH264 source licence and any applicable patent licensing need to be assessed against the actual linked library.
 
-The earlier execution/version checks should not be repeated solely for this inventory update. The remaining task is to establish provenance and inspect the licensing characteristics of the exact build that was tested and packaged. Preserve the corresponding FFmpeg licence and notices with the release.
+**Still unresolved for licensing purposes:** the original FFmpeg binary provider/download URL; exact source archive and build recipe; source commit and patches; versions and licences of linked external libraries (including the actual OpenH264 library); whether the build is dynamically or statically linked; corresponding source availability; and the notices/source/relinking materials required for this distribution. The hashes identify the exact binaries in this repository but do not identify their publisher or prove compliance.
+
+The earlier execution/version checks should not be repeated solely for this inventory update. The remaining task is to establish provenance and inspect the licensing characteristics of the exact build that was tested and packaged. Preserve the corresponding FFmpeg and external-library licence texts and notices with the release.
 
 ## 2. On-demand machine-learning and vision assets
 
@@ -38,7 +58,7 @@ The source code in `john_video_package/services/thumbnail/model_assets.py` defin
 | YuNet face detector | OpenCV Zoo — https://github.com/opencv/opencv_zoo | Exact model-file licence/notice must be verified for the downloaded revision. |
 | MediaPipe Face Landmarker | Google-hosted MediaPipe model assets — https://storage.googleapis.com/mediapipe-models/ | Exact model terms and required notices must be verified for the downloaded asset. |
 | CLIP vision ONNX | Xenova — https://huggingface.co/Xenova/clip-vit-base-patch32 | Verify model-card licence and the exact ONNX file/revision. |
-| CLIP text ONNX | Xenova — https://huggingface.co/Xenova/clip-vit-base-patch32 | Verify model-card licence and the exact ONNX file/revision. |
+| CLIP text ONNX | Xenova — https://huggingface.co/Xenova/clip-vit-base-patch32 | Verify model-card licence and the exact tokenizer revision. |
 | CLIP tokenizer | Xenova — https://huggingface.co/Xenova/clip-vit-base-patch32 | Verify model-card licence and the exact tokenizer revision. |
 
 The downloader currently documents that integrity hashes are not pinned. Model downloads should be versioned and integrity-checked for reproducible releases. Do not treat the licence of a Python package as automatically covering separately downloaded model weights or model assets.
@@ -87,9 +107,13 @@ The project maintainer has confirmed that the three background-music tracks and 
 Before publishing a packaged release:
 
 - [x] Confirm FFmpeg and FFprobe were present in the runtime package, launched successfully, and reported version `N-127233-g452820cba6-20261007` in the October 2026 build review.
-- [ ] Identify the exact FFmpeg and FFprobe binary provider/source and record the build configuration; determine LGPL/GPL status.
-- [ ] Inspect all FFmpeg-related DLLs and other bundled native libraries.
-- [ ] Include applicable FFmpeg licence texts, notices, source/relinking materials, and other compliance materials.
+- [x] Retrieve the Git LFS binaries and record SHA-256 hashes matching the repository's LFS object IDs.
+- [x] Extract embedded FFmpeg build configuration indicators: `--enable-version3`, no `--enable-gpl` or `--enable-nonfree` flag found, `--disable-libx264`, and `--enable-libopenh264`.
+- [ ] Confirm runtime `-buildconf` and `-L` output, if possible, against the extracted strings.
+- [ ] Identify the exact FFmpeg and FFprobe binary provider/source, source commit/archive, patches, and build recipe.
+- [ ] Identify versions, licences, and provenance of external libraries linked into FFmpeg, including the OpenH264 library.
+- [ ] Establish whether the executable is dynamically or statically linked and satisfy the corresponding LGPL v3 obligations.
+- [ ] Include applicable FFmpeg and external-library licence texts, notices, source/relinking materials, and other compliance materials.
 - [ ] Record exact model asset revisions, licences, and integrity hashes.
 - [ ] Export the complete resolved Python dependency graph, including transitive dependencies.
 - [ ] Verify package licences and include required third-party notices.
